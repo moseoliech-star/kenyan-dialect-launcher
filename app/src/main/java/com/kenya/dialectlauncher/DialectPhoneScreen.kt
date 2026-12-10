@@ -35,6 +35,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     val isKikuyu = dialectId == "gikuyu"
     var tab by remember { mutableIntStateOf(0) }
     var dial by remember { mutableStateOf("") }
+    var contactQuery by remember { mutableStateOf("") }
     val perms = arrayOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE)
     var ok by remember { mutableStateOf(perms.take(2).all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> ok = r.values.all { it } }
@@ -42,6 +43,10 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     LaunchedEffect(Unit) { if (!ok) launcher.launch(perms) }
     val logs = remember(ok) { if (ok) fetchCallLogs(context) else emptyList() }
     val contacts = remember(ok) { if (ok) fetchContacts(context) else emptyList() }
+    val filteredContacts = remember(contactQuery, contacts) {
+        if (contactQuery.isBlank()) contacts
+        else contacts.filter { it.name.contains(contactQuery, true) || it.number.contains(contactQuery, true) }
+    }
 
     Surface(Modifier.fillMaxSize(), color = Color(0xFFF7F8FA)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
@@ -49,15 +54,17 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                 IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, null) }
                 Text(if (isKikuyu) "Thimũ cia Ica Ikuhĩ" else "Simu Machiegni", fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
-            TabRow(selectedTabIndex = tab) {
+            ScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
                 listOf(
                     if (isKikuyu) "Ciothe" else "Duto",
-                    if (isKikuyu) "Itahũrĩtwo" else "Ma Ok Imako",
+                    if (isKikuyu) "Thimũ Itahũrĩtwo" else "Ma Ok Imako",
                     if (isKikuyu) "Andũ Akwa" else "Joma Ang'eyo",
-                    if (isKikuyu) "Hũũra" else "Goyo"
-                ).forEachIndexed { idx, label -> Tab(selected = tab == idx, onClick = { tab = idx }, text = { Text(label, maxLines = 1) }) }
+                    if (isKikuyu) "Hũũra Thimũ" else "Goyo Simu"
+                ).forEachIndexed { idx, label ->
+                    Tab(selected = tab == idx, onClick = { tab = idx }, text = { Text(label, fontWeight = FontWeight.SemiBold) })
+                }
             }
-            if (!ok && tab != 3) {
+                        if (!ok && tab != 3) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Button(onClick = { launcher.launch(perms) }) { Text(if (isKikuyu) "Hingũra Thimũ & Andũ" else "Yaw Simu gi Joma Ang'eyo") }
                 }
@@ -78,16 +85,28 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                         }
                     }
                 }
-                2 -> LazyColumn(Modifier.weight(1f)) {
-                    items(contacts) { c ->
-                        ListItem(
-                            headlineContent = { Text(c.name, fontWeight = FontWeight.SemiBold) },
-                            supportingContent = { Text(c.number) },
-                            leadingContent = { Box(Modifier.size(40.dp).background(Color(0xFF1B5E20), CircleShape), contentAlignment = Alignment.Center) { Text(c.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold) } },
-                            trailingContent = { IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, null, tint = Color(0xFF1B5E20)) } },
-                            modifier = Modifier.clickable { placeCall(context, c.number) }
-                        )
-                        HorizontalDivider()
+                2 -> Column(Modifier.weight(1f)) {
+                    OutlinedTextField(
+                        value = contactQuery,
+                        onValueChange = { contactQuery = it },
+                        singleLine = true,
+                        shape = RoundedCornerShape(24.dp),
+                        placeholder = { Text(if (isKikuyu) "Caria mũndũ..." else "Many ng'ato...") },
+                        leadingIcon = { Icon(Icons.Default.Search, null) },
+                        trailingIcon = { if (contactQuery.isNotEmpty()) IconButton(onClick = { contactQuery = "" }) { Icon(Icons.Default.Clear, null) } },
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                    LazyColumn(Modifier.weight(1f)) {
+                        items(filteredContacts) { c ->
+                            ListItem(
+                                headlineContent = { Text(c.name, fontWeight = FontWeight.SemiBold) },
+                                supportingContent = { Text(c.number) },
+                                leadingContent = { Box(Modifier.size(40.dp).background(Color(0xFF1B5E20), CircleShape), contentAlignment = Alignment.Center) { Text(c.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold) } },
+                                trailingContent = { IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, null, tint = Color(0xFF1B5E20)) } },
+                                modifier = Modifier.clickable { placeCall(context, c.number) }
+                            )
+                            HorizontalDivider()
+                        }
                     }
                 }
                 3 -> Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -130,8 +149,7 @@ fun fetchContacts(context: Context): List<ContactItem> = buildList {
     runCatching {
         context.contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, null, null, null, "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC")?.use { c ->
             val n = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME); val p = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
-            while (c.moveToNext() && size < 150) { val name = if (n >= 0) c.getString(n) ?: "" else ""; if (name.isNotBlank()) add(ContactItem(name, if (p >= 0) c.getString(p) ?: "" else "")) }
+            while (c.moveToNext() && size < 300) { val name = if (n >= 0) c.getString(n) ?: "" else ""; if (name.isNotBlank()) add(ContactItem(name, if (p >= 0) c.getString(p) ?: "" else "")) }
         }
     }
-}.distinctBy { it.name + it.number }
-
+}.distinctBy { it.name + it.number.replace(" ", "").takeLast(9) }
