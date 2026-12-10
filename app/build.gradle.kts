@@ -1,48 +1,45 @@
-name: Build Android APK
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.serialization")
+}
 
-on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
+android {
+    namespace = "com.kenya.dialectlauncher"
+    compileSdk = 34
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+    defaultConfig {
+        applicationId = "com.kenya.homedialect"
+        minSdk = 24
+        targetSdk = 34
+        versionCode = 1
+        versionName = "1.0"
+        resValue("string", "app_name", "Home Dialect")
+    }
 
-      - name: Fix Android XML Namespaces Automatically
-        run: |
-          python3 -c '
-          url = "http://" + "schemas." + "android" + ".com/apk/" + "res/android"
-          for path in ["app/src/main/AndroidManifest.xml", "app/src/main/res/xml/method.xml"]:
-              with open(path, "r") as f:
-                  lines = f.readlines()
-              if "manifest" in lines[1]:
-                  lines[1] = f"<manifest xmlns:android=\"{url}\">\n"
-              elif "input-method" in lines[1]:
-                  lines[1] = f"<input-method xmlns:android=\"{url}\"\n"
-              with open(path, "w") as f:
-                  f.writelines(lines)
-          '
+    buildFeatures {
+        compose = true
+    }
+    composeOptions {
+        kotlinCompilerExtensionVersion = "1.5.14"
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: 'temurin'
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.7'
-
-      - name: Build Debug APK
-        run: gradle assembleDebug
-
-      - name: Upload APK for Phone Testing
-        uses: actions/upload-artifact@v4
-        with:
-          name: HomeDialect-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+dependencies {
+    implementation(platform("androidx.compose:compose-bom:2024.06.00"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.activity:activity-compose:1.9.0")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.2")
+    implementation("androidx.datastore:datastore-preferences:1.1.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
+    implementation("com.android.billingclient:billing-ktx:7.0.0")
+}
