@@ -1,0 +1,60 @@
+{
+  "meta": {
+    "dialect_id": "dholuo",
+    "display_name": "Dholuo",
+    "english_name": "Luo",
+    "region_flavor": "lakeWestern",
+    "version": "1.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["ŋ", "ɔ", "ɛ", "ɲ", "’"],
+    "spacebar_label": "Dholuo",
+    "enter_label": "Or",
+    "quick_phrases": [
+      "Idhi nade?",
+      "Aber ahinya",
+      "Erokamano",
+      "An e yo",
+      "Abiro goyoni simu"
+    ]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Goyo Simu",
+    "messages_sms": "Ote (SMS)",
+    "mpesa": "M-Pesa / Pesa",
+    "whatsapp": "WhatsApp",
+    "contacts": "Joma Ang'eyo",
+    "camera": "Picha (Camera)",
+    "gallery": "Pichega",
+    "fm_radio": "Redio",
+    "torch": "Toch",
+    "calculator": "Kwano",
+    "clock_alarm": "Saa",
+    "calendar": "Kalenda",
+    "settings": "Chenro",
+    "all_apps": "Apps Duto"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Many ka...",
+    "battery_low": "Betri chiegni rumo",
+    "charging": "Betri medore",
+    "no_network": "Onge network",
+    "missed_call": "Simu ma ok imako",
+    "switch_dialect": "Lok Dhok"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Oriti e Simu mar Dholuo",
+    "step_1_select_dialect": "Yier dhok mari",
+    "step_2_set_launcher": "Ket app ni obed wang' simu mari",
+    "step_3_enable_keyboard": "Yaw keyboard mar Dholuo",
+    "btn_next": "Dhi nyime",
+    "btn_finish": "Tieko"
+  },
+  "subscription_prompt": {
+    "trial_banner": "Ndalo 7 mag temo nono",
+    "price_headline": "KSh 120 e higa",
+    "price_description": "Chul gi M-Pesa e Google Play mondo idhi nyime gi tiyo gi dhok mari.",
+    "btn_subscribe": "Chul KSh 120 / Higa",
+    "btn_restore": "Duok chulna"
+  }
+}
