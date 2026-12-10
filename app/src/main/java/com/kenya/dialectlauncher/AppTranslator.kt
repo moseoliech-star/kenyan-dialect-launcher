@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import java.text.SimpleDateFormat
@@ -16,6 +17,21 @@ data class InstalledAppInfo(
     val originalName: String,
     val translatedName: String,
     val icon: ImageBitmap?
+)
+
+data class LauncherTheme(
+    val id: String,
+    val name: String,
+    val colors: List<Color>,
+    val accent: Color,
+    val cardColor: Color
+)
+
+val launcherThemes = listOf(
+    LauncherTheme("forest", "Savannah Green", listOf(Color(0xFF0E2A1E), Color(0xFF163D2B), Color(0xFF0B1F16)), Color(0xFFE5B84B), Color(0xFF1D4734)),
+    LauncherTheme("terracotta", "Maasai Clay", listOf(Color(0xFF3E1810), Color(0xFF5C2418), Color(0xFF260D08)), Color(0xFFFFB74D), Color(0xFF4A1D13)),
+    LauncherTheme("lake", "Lake Victoria", listOf(Color(0xFF0A2239), Color(0xFF133B5C), Color(0xFF071726)), Color(0xFF4FC3F7), Color(0xFF102E4A)),
+    LauncherTheme("midnight", "Rift Midnight", listOf(Color(0xFF121212), Color(0xFF1E1E24), Color(0xFF09090B)), Color(0xFFFFD54F), Color(0xFF24242C))
 )
 
 fun loadTranslatedApps(context: Context, dialectId: String): List<InstalledAppInfo> {
@@ -37,6 +53,7 @@ fun loadTranslatedApps(context: Context, dialectId: String): List<InstalledAppIn
         .distinctBy { it.packageName }
         .sortedBy { it.translatedName.lowercase() }
 }
+
 fun translateAppLabel(originalName: String, dialectId: String): String {
     val key = originalName.trim().lowercase()
     val luoMap = mapOf(
@@ -45,7 +62,8 @@ fun translateAppLabel(originalName: String, dialectId: String): String {
         "messages" to "Ote (SMS)", "messaging" to "Ote (SMS)",
         "camera" to "Picha", "gallery" to "Pichega", "photos" to "Pichega",
         "settings" to "Chenro", "calculator" to "Kwano",
-        "clock" to "Saa", "calendar" to "Kalenda",
+        "clock" to "Saa", "calendar" to "Kwano mar Ndalo",
+        "facebook" to "Wangbook", "facebook lite" to "Wangbook Lite",
         "files" to "Fael", "my files" to "Faelga", "file manager" to "Fael",
         "music" to "Thum", "fm radio" to "Redio", "radio" to "Redio",
         "browser" to "Intanet", "chrome" to "Intanet",
@@ -60,10 +78,11 @@ fun translateAppLabel(originalName: String, dialectId: String): String {
         "camera" to "Mbica", "gallery" to "Mbica Ciakwa", "photos" to "Mbica Ciakwa",
         "settings" to "Mĩbango", "calculator" to "Gũtara",
         "clock" to "Thaa", "calendar" to "Kalenda",
+        "facebook" to "Wangbook",
         "files" to "Mabuku", "my files" to "Mabuku Makwa", "file manager" to "Mabuku",
         "music" to "Nyĩmbo", "fm radio" to "Redio", "radio" to "Redio",
         "browser" to "Intaneti", "chrome" to "Intaneti",
-        "maps" to "Mabu", "play store" to "Ndũka ya Apps",
+        "maps" to "Ramani", "play store" to "Ndũka ya Apps",
         "notes" to "Mandĩko", "recorder" to "Kũnyita Mũgambo",
         "weather" to "Rĩera", "sim toolkit" to "M-Pesa / SIM"
     )
