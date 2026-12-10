@@ -38,12 +38,11 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APKs
+      - name: Build Debug APK
         run: gradle assembleDebug
 
-      - name: Upload APKs for Phone Testing
+      - name: Upload APK for Phone Testing
         uses: actions/upload-artifact@v4
         with:
-          name: Dialect-Launcher-APKs
-          path: app/build/outputs/apk/*/debug/*.apk
-          
+          name: HomeDialect-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
