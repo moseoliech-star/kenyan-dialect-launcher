@@ -18,10 +18,7 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Setup Gradle & Build APKs
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
@@ -34,4 +31,3 @@ jobs:
         with:
           name: Dialect-Launcher-APKs
           path: app/build/outputs/apk/*/debug/*.apk
-          
