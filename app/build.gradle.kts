@@ -14,7 +14,7 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
-        resValue("string", "app_name", "Home Dialect")
+        resValue("string", "app_name", "Luo Dialect")
     }
 
     buildFeatures {
