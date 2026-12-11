@@ -1,1 +1,42 @@
+{
+  "dialect_name": "Gĩkũyũ",
+  "greeting": "Wĩ mwega",
+  "theme_primary": "#1B4332",
+  "theme_accent": "#BC4749",
+  "app_labels": {
+    "Phone": "Thimũ",
+    "Messages": "Ndũmĩrĩri",
+    "Contacts": "Andũ",
+    "Camera": "Kamera",
+    "Gallery": "Mbica",
+    "Settings": "Mĩbango",
+    "Clock": "Thaa",
+    "Calculator": "Gĩthimi",
+    "Calendar": "Karenda",
+    "Music": "Nyĩmbo",
+    "Browser": "Rũrenda",
+    "Maps": "Mabu",
+    "Files": "Mĩrigo",
+    "Notes": "Maandĩko",
+    "Torch": "Toci"
+  },
+  "phone_screen": {
+    "recents": "Maica",
+    "missed_calls": "Thimũ Itanyitĩtwo",
+    "contacts": "Andũ",
+    "dialer": "Hũũra Thimũ",
+    "search_contacts": "Caria mũndũ...",
+    "call": "Hũũra",
+    "incoming": "Thimũ ĩrathiĩ",
+    "outgoing": "Thimũ ĩrahũũrwo",
+    "missed": "Ndanyitĩtwo",
+    "today": "Ũmũthĩ",
+    "yesterday": "Ira"
+  },
+  "keyboard": {
+    "space": "Mwanya",
+    "enter": "Ingĩra",
+    "special_chars": ["ĩ", "ũ", "Ĩ", "Ũ", "ng'"]
+  }
+}
 
