@@ -113,3 +113,21 @@ class DialectKeyboardService : InputMethodService() {
     }
 }
 
+fun fetchContacts(context: Context): List<ContactItem> = buildList {
+    runCatching {
+        context.contentResolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+            null, null,
+            "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} COLLATE NOCASE ASC"
+        )?.use { c ->
+            val n = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+            val p = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
+            while (c.moveToNext()) {
+                val name = if (n >= 0) c.getString(n)?.trim() ?: "" else ""
+                val num = if (p >= 0) c.getString(p)?.trim() ?: "" else ""
+                if (name.isNotBlank() && num.isNotBlank()) add(ContactItem(name, num))
+            }
+        }
+    }
+}.distinctBy { it.name.lowercase() + "_" + it.number.filter { ch -> ch.isDigit() }.takeLast(9) }
