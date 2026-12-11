@@ -1,42 +1,52 @@
+
 {
-  "dialect_name": "Gĩkũyũ",
-  "greeting": "Wĩ mwega",
-  "theme_primary": "#1B4332",
-  "theme_accent": "#BC4749",
-  "app_labels": {
-    "Phone": "Thimũ",
-    "Messages": "Ndũmĩrĩri",
-    "Contacts": "Andũ",
-    "Camera": "Kamera",
-    "Gallery": "Mbica",
-    "Settings": "Mĩbango",
-    "Clock": "Thaa",
-    "Calculator": "Gĩthimi",
-    "Calendar": "Karenda",
-    "Music": "Nyĩmbo",
-    "Browser": "Rũrenda",
-    "Maps": "Mabu",
-    "Files": "Mĩrigo",
-    "Notes": "Maandĩko",
-    "Torch": "Toci"
+  "meta": {
+    "dialect_id": "kikuyu",
+    "display_name": "Gĩkũyũ",
+    "english_name": "Kikuyu",
+    "region_flavor": "mountKenya",
+    "version": "1.0"
   },
-  "phone_screen": {
-    "recents": "Maica",
-    "missed_calls": "Thimũ Itanyitĩtwo",
-    "contacts": "Andũ",
-    "dialer": "Hũũra Thimũ",
-    "search_contacts": "Caria mũndũ...",
-    "call": "Hũũra",
-    "incoming": "Thimũ ĩrathiĩ",
-    "outgoing": "Thimũ ĩrahũũrwo",
-    "missed": "Ndanyitĩtwo",
-    "today": "Ũmũthĩ",
-    "yesterday": "Ira"
+  "keyboard_config": {
+    "extra_top_row_keys": ["ĩ", "ũ", "Ĩ", "Ũ", "ng'", "ny", "th", "mb"],
+    "spacebar_label": "Gĩkũyũ",
+    "enter_label": "Ingĩra",
+    "quick_phrases": [
+      "Wĩ mwega?",
+      "Ndĩ mwega",
+      "Nĩ wega mũno",
+      "Rũciũ",
+      "Ũmũthĩ",
+      "Nĩngũkũhũũrĩra"
+    ]
   },
-  "keyboard": {
-    "space": "Mwanya",
-    "enter": "Ingĩra",
-    "special_chars": ["ĩ", "ũ", "Ĩ", "Ũ", "ng'"]
+  "launcher_tiles": {
+    "phone": "Kũhũũra Thimũ",
+    "messages": "Ndeto (SMS)",
+    "contacts": "Andũ Akwa",
+    "camera": "Mbica",
+    "settings": "Mĩbango",
+    "clock": "Thaa",
+    "calculator": "Gũtara",
+    "calendar": "Kalenda"
+  },
+  "status_and_alerts": {
+    "search_hint": "Caria...",
+    "no_results": "Gũtirĩ kĩndũ kĩoneke",
+    "battery": "Hinya wa Thimũ",
+    "charging": "Ĩrahũũra mwaki"
+  },
+  "onboarding_wizard": {
+    "title": "Wĩ mwega! Gĩkũyũ Dialect",
+    "subtitle": "Thimũ yaku na rũthiomi rwaku",
+    "step_launcher": "Thuuria ĩtuĩke Launcher",
+    "step_keyboard": "Hingũra Keyboard ya Gĩkũyũ",
+    "done": "Ambĩrĩria"
+  },
+  "subscription_prompt": {
+    "title": "Gĩkũyũ Dialect Premium",
+    "price": "KSh 120 / Mwaka",
+    "description": "Hũthĩra maũndũ mothe ma Gĩkũyũ mwaka mũgima",
+    "cta": "Rĩha KSh 120 / Mwaka"
   }
 }
-
