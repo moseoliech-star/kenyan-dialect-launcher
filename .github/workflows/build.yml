@@ -12,7 +12,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Generate Logo & Fix Android XML Namespaces
+      - name: Generate Logos & Fix Android XML Namespaces
         run: |
           python3 -c '
           import os
@@ -23,9 +23,10 @@ jobs:
               if "manifest" in lines[1]:
                   lines[1] = f"<manifest xmlns:android=\"{url}\">\n"
               elif "input-method" in lines[1]:
-                  lines[1] = f"<input-method xmlns:android=\"{url}\"\n"
+                  lines[1] = f"<input-method xmlns:android=\"{url}\">\n"
               with open(path, "w") as f:
                   f.writelines(lines)
+
           os.makedirs("app/src/main/res/drawable", exist_ok=True)
           with open("app/src/main/res/drawable/ic_launcher.xml", "w") as f:
               f.write(f"""<?xml version="1.0" encoding="utf-8"?>
@@ -35,16 +36,36 @@ jobs:
               android:viewportWidth="108"
               android:viewportHeight="108">
               <path android:fillColor="#0B2545" android:pathData="M24,6 H84 A18,18 0 0 1 102,24 V84 A18,18 0 0 1 84,102 H24 A18,18 0 0 1 6,84 V24 A18,18 0 0 1 24,6 Z" />
-              <path android:strokeColor="#E5B84B" android:strokeWidth="3" android:pathData="M24,9 H84 A15,15 0 0 1 99,24 V84 A15,15 0 0 1 84,99 H24 A15,15 0 0 1 9,84 V24 A15,15 0 0 1 24,9 Z" />
-              <path android:fillColor="#E5B84B" android:pathData="M54,22 A14,14 0 1,0 54,50 A14,14 0 1,0 54,22 Z" />
-              <path android:strokeColor="#80DEEA" android:strokeWidth="3.2" android:strokeLineCap="round" android:pathData="M22,36 C34,26 52,26 66,34 C74,38 82,36 86,30" />
-              <path android:strokeColor="#4FC3F7" android:strokeWidth="2.8" android:strokeLineCap="round" android:pathData="M26,46 C38,38 54,38 68,44 C75,47 81,45 84,41" />
+              <path android:strokeColor="#E5984B" android:strokeWidth="3" android:pathData="M24,9 H84 A15,15 0 0 1 99,24 V84 A15,15 0 0 1 84,99 H24 A15,15 0 0 1 9,84 V24 A15,15 0 0 1 24,9 Z" />
+              <path android:fillColor="#E5984B" android:pathData="M54,22 A14,14 0 1,0 54,50 A14,14 0 1,0 54,22 Z" />
+              <path android:strokeColor="#00DEEA" android:strokeWidth="3.2" android:strokeLineCap="round" android:pathData="M24,33 Q33,29 42,33 T60,33" />
+              <path android:strokeColor="#4FC3F7" android:strokeWidth="2.8" android:strokeLineCap="round" android:pathData="M30,42 Q39,38 48,42 T66,42" />
               <path android:fillColor="#FFFFFF" android:pathData="M34,62 C44,48 64,48 76,60 C64,72 44,72 34,62 Z" />
-              <path android:fillColor="#E5B84B" android:pathData="M35,62 L23,53 L26,62 L23,71 Z" />
-              <path android:fillColor="#E5B84B" android:pathData="M48,51 L55,44 L61,51 Z" />
+              <path android:fillColor="#E5984B" android:pathData="M35,62 L23,53 L26,62 L23,71 Z" />
+              <path android:fillColor="#E5984B" android:pathData="M48,51 L55,44 L61,51 Z" />
               <path android:fillColor="#0B2545" android:pathData="M68,58 A2.2,2.2 0 1,0 68,62.4 A2.2,2.2 0 1,0 68,58 Z" />
-              <path android:strokeColor="#4FC3F7" android:strokeWidth="3.2" android:strokeLineCap="round" android:pathData="M22,80 Q33,74 44,80 T66,80 T86,80" />
-              <path android:strokeColor="#E5B84B" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M28,89 Q41,84 54,89 T80,89" />
+              <path android:strokeColor="#4FC3F7" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M18,76 Q36,70 54,76 T90,76" />
+              <path android:strokeColor="#E5984B" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M24,84 Q40,79 56,84 T86,84" />
+          </vector>""".lstrip())
+
+          os.makedirs("app/src/mountKenya/res/drawable", exist_ok=True)
+          with open("app/src/mountKenya/res/drawable/ic_launcher.xml", "w") as f:
+              f.write(f"""<?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="{url}"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path android:fillColor="#1B4332" android:pathData="M24,6 H84 A18,18 0 0 1 102,24 V84 A18,18 0 0 1 84,102 H24 A18,18 0 0 1 6,84 V24 A18,18 0 0 1 24,6 Z" />
+              <path android:strokeColor="#BC4749" android:strokeWidth="3" android:pathData="M24,9 H84 A15,15 0 0 1 99,24 V84 A15,15 0 0 1 84,99 H24 A15,15 0 0 1 9,84 V24 A15,15 0 0 1 24,9 Z" />
+              <path android:fillColor="#E9C46A" android:fillAlpha="0.30" android:pathData="M54,42m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0" />
+              <path android:fillColor="#344E41" android:pathData="M18,74 L42,34 L50,44 L62,28 L90,74 Z" />
+              <path android:fillColor="#F8F9FA" android:pathData="M42,34 L36,44 L41,42 L44,45 L47,41 L50,44 Z" />
+              <path android:fillColor="#F8F9FA" android:pathData="M62,28 L55,40 L59,38 L63,42 L67,38 L70,41 Z" />
+              <path android:fillColor="#BC4749" android:pathData="M20,74 Q54,66 88,74 L88,79 L20,79 Z" />
+              <path android:fillColor="#52B788" android:pathData="M34,62 C34,51 44,47 54,47 C64,47 74,51 74,62 C74,66 66,68 54,68 C42,68 34,66 34,62 Z" />
+              <path android:fillColor="#D4A373" android:pathData="M51,63 L57,63 L59,77 L49,77 Z" />
+              <path android:strokeColor="#D4A373" android:strokeWidth="1.5" android:pathData="M46,66 L44,76 M62,66 L64,76" />
           </vector>""".lstrip())
           '
 
@@ -65,7 +86,5 @@ jobs:
       - name: Upload APK for Phone Testing
         uses: actions/upload-artifact@v4
         with:
-          name: LuoDialect-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-
-          
+          name: KenyanDialect-APKs
+          path: app/build/outputs/apk/**/*.apk
