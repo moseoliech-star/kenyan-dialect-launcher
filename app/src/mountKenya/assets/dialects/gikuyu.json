@@ -1,4 +1,3 @@
-
 {
   "meta": {
     "dialect_id": "kikuyu",
@@ -21,32 +20,42 @@
     ]
   },
   "launcher_tiles": {
-    "phone": "Kũhũũra Thimũ",
-    "messages": "Ndeto (SMS)",
+    "phone_calls": "Kũhũũra Thimũ",
+    "messages_sms": "Ndeto (SMS)",
+    "mpesa": "M-Pesa / Mbeca",
+    "whatsapp": "WhatsApp",
     "contacts": "Andũ Akwa",
-    "camera": "Mbica",
-    "settings": "Mĩbango",
-    "clock": "Thaa",
+    "camera": "Mbica (Camera)",
+    "gallery": "Mbica Ciakwa",
+    "fm_radio": "Redio",
+    "torch": "Tooci",
     "calculator": "Gũtara",
-    "calendar": "Kalenda"
+    "clock_alarm": "Thaa",
+    "calendar": "Karenda",
+    "settings": "Mĩbango",
+    "all_apps": "Apps Ciothe"
   },
   "status_and_alerts": {
-    "search_hint": "Caria...",
-    "no_results": "Gũtirĩ kĩndũ kĩoneke",
-    "battery": "Hinya wa Thimũ",
-    "charging": "Ĩrahũũra mwaki"
+    "search_placeholder": "Caria haha...",
+    "battery_low": "Betri ĩrĩ hakuhĩ gũthira",
+    "charging": "Betri nĩ ĩraiyũra",
+    "no_network": "Gũtirĩ network",
+    "missed_call": "Thimũ ũtanyitire",
+    "switch_dialect": "Garũra Rũthiomi"
   },
   "onboarding_wizard": {
-    "title": "Wĩ mwega! Gĩkũyũ Dialect",
-    "subtitle": "Thimũ yaku na rũthiomi rwaku",
-    "step_launcher": "Thuuria ĩtuĩke Launcher",
-    "step_keyboard": "Hingũra Keyboard ya Gĩkũyũ",
-    "done": "Ambĩrĩria"
+    "welcome_title": "Wamũkĩrĩtwo Thimũ-inĩ ya Gĩkũyũ",
+    "step_1_select_dialect": "Thuura rũthiomi rwaku",
+    "step_2_set_launcher": "Ĩkĩra app ĩno ĩtuĩke ũthiũ wa thimũ yaku",
+    "step_3_enable_keyboard": "Hingũra keyboard ya Gĩkũyũ",
+    "btn_next": "Thiĩ na mbere",
+    "btn_finish": "Rĩkia"
   },
   "subscription_prompt": {
-    "title": "Gĩkũyũ Dialect Premium",
-    "price": "KSh 120 / Mwaka",
-    "description": "Hũthĩra maũndũ mothe ma Gĩkũyũ mwaka mũgima",
-    "cta": "Rĩha KSh 120 / Mwaka"
+    "trial_banner": "Thikũ 7 cia kũgeria tũhũ",
+    "price_headline": "KSh 120 o mwaka",
+    "price_description": "Rĩha na M-Pesa thĩinĩ wa Google Play nĩguo ũthiĩ na mbere kũhũthĩra rũthiomi rwaku.",
+    "btn_subscribe": "Rĩha KSh 120 / Mwaka",
+    "btn_restore": "Cokia marĩhi makwa"
   }
 }
