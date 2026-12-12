@@ -78,7 +78,7 @@ fun translateAppLabel(originalName: String, dialectId: String): String {
         "camera" to "Mbica", "gallery" to "Mbica Ciakwa", "photos" to "Mbica Ciakwa",
         "settings" to "Mĩbango", "calculator" to "Gũtara",
         "clock" to "Thaa", "calendar" to "Karenda",
-        "facebook" to "Wangbook",
+        "facebook" to ""Ũthiũ Ibuku"",
         "files" to "Mabuku", "my files" to "Mabuku Makwa", "file manager" to "Mabuku",
         "music" to "Nyĩmbo", "fm radio" to "Redio", "radio" to "Redio",
         "browser" to "Intaneti", "chrome" to "Intaneti",
