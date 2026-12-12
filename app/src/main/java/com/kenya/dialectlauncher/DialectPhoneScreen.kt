@@ -13,14 +13,20 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import androidx.core.content.ContextCompat
 import java.text.SimpleDateFormat
@@ -32,7 +38,8 @@ data class ContactItem(val name: String, val number: String)
 @Composable
 fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     val context = LocalContext.current
-    val isKikuyu = dialectId == "gikuyu"
+    val clipboardManager = LocalClipboardManager.current
+    val isKikuyu = dialectId.equals("kikuyu", true) || dialectId.equals("gikuyu", true)
     var tab by remember { mutableIntStateOf(0) }
     var dial by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
@@ -55,7 +62,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                 listOf(if (isKikuyu) "Ciothe" else "Duto", if (isKikuyu) "Thimũ Itahũrĩtwo" else "Ma Ok Imako", if (isKikuyu) "Andũ Akwa" else "Joma Ang'eyo", if (isKikuyu) "Hũũra Thimũ" else "Goyo Simu")
                     .forEachIndexed { idx, label -> Tab(selected = tab == idx, onClick = { tab = idx }, text = { Text(label, fontWeight = FontWeight.SemiBold) }) }
             }
-                        if (!ok && tab != 3) {
+            if (!ok && tab != 3) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Button(onClick = { launcher.launch(perms) }) { Text(if (isKikuyu) "Hingũra Thimũ & Andũ" else "Yaw Simu gi Joma Ang'eyo") }
                 }
@@ -98,7 +105,29 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                     }
                 }
                 3 -> Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(dial, fontSize = 32.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 16.dp))
+                    OutlinedTextField(
+                        value = dial,
+                        onValueChange = { input -> dial = input.filter { it.isDigit() || it in setOf('+', '*', '#', '-', ' ') } },
+                        singleLine = true,
+                        textStyle = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        shape = RoundedCornerShape(16.dp),
+                        leadingIcon = {
+                            IconButton(onClick = {
+                                val pasted = clipboardManager.getText()?.text.orEmpty()
+                                val cleaned = pasted.filter { it.isDigit() || it in setOf('+', '*', '#') }
+                                if (cleaned.isNotEmpty()) dial += cleaned
+                            }) { Icon(Icons.Default.ContentPaste, contentDescription = "Paste") }
+                        },
+                        trailingIcon = {
+                            if (dial.isNotEmpty()) {
+                                IconButton(onClick = { clipboardManager.setText(AnnotatedString(dial)) }) {
+                                    Icon(Icons.Default.ContentCopy, contentDescription = "Copy")
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
+                    )
                     listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("*", "0", "#")).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                             row.forEach { d -> OutlinedButton(onClick = { dial += d }, shape = CircleShape, modifier = Modifier.size(72.dp).padding(4.dp)) { Text(d, fontSize = 24.sp, fontWeight = FontWeight.Bold) } }
@@ -119,25 +148,47 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
 
 fun placeCall(context: Context, number: String) {
     val canCall = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
-    runCatching { context.startActivity(Intent(if (canCall) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.parse("tel:${Uri.encode(number)}"))) }
+    val action = if (canCall) Intent.ACTION_CALL else Intent.ACTION_DIAL
+    runCatching { context.startActivity(Intent(action, Uri.parse("tel:${Uri.encode(number)}"))) }
 }
 
-fun fetchCallLogs(context: Context): List<CallItem> = buildList {
-    val fmt = SimpleDateFormat("HH:mm", Locale.getDefault())
+fun fetchCallLogs(context: Context): List<CallItem> {
+    val list = mutableListOf<CallItem>()
+    val fmt = SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault())
     runCatching {
-        context.contentResolver.query(CallLog.Calls.CONTENT_URI, null, null, null, "${CallLog.Calls.DATE} DESC")?.use { c ->
-            val n = c.getColumnIndex(CallLog.Calls.CACHED_NAME); val p = c.getColumnIndex(CallLog.Calls.NUMBER)
-            val t = c.getColumnIndex(CallLog.Calls.TYPE); val d = c.getColumnIndex(CallLog.Calls.DATE)
-            while (c.moveToNext() && size < 100) add(CallItem(if (n >= 0) c.getString(n) ?: "" else "", if (p >= 0) c.getString(p) ?: "" else "", if (t >= 0) c.getInt(t) else 1, if (d >= 0) fmt.format(Date(c.getLong(d))) else ""))
+        context.contentResolver.query(
+            CallLog.Calls.CONTENT_URI,
+            arrayOf(CallLog.Calls.CACHED_NAME, CallLog.Calls.NUMBER, CallLog.Calls.TYPE, CallLog.Calls.DATE),
+            null, null, "${CallLog.Calls.DATE} DESC"
+        )?.use { cursor ->
+            while (cursor.moveToNext() && list.size < 60) {
+                val name = cursor.getString(0) ?: ""
+                val num = cursor.getString(1) ?: ""
+                val type = cursor.getInt(2)
+                val date = cursor.getLong(3)
+                list.add(CallItem(name, num, type, fmt.format(Date(date))))
+            }
         }
     }
+    return list
 }
 
-fun fetchContacts(context: Context): List<ContactItem> = buildList {
+fun fetchContacts(context: Context): List<ContactItem> {
+    val list = mutableListOf<ContactItem>()
+    val seen = mutableSetOf<String>()
     runCatching {
-        context.contentResolver.query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER), null, null, "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} COLLATE NOCASE ASC")?.use { c ->
-            val n = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME); val p = c.getColumnIndex(ContactsContract.CommonDataKinds.Phone.NUMBER)
-            while (c.moveToNext()) { val name = if (n >= 0) c.getString(n)?.trim() ?: "" else ""; val num = if (p >= 0) c.getString(p)?.trim() ?: "" else ""; if (name.isNotBlank() && num.isNotBlank()) add(ContactItem(name, num)) }
+        context.contentResolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+            null, null, "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC"
+        )?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val name = cursor.getString(0) ?: continue
+                val num = cursor.getString(1) ?: continue
+                val key = "$name|$num"
+                if (seen.add(key)) list.add(ContactItem(name, num))
+            }
         }
     }
-}.distinctBy { x -> x.name.lowercase() + x.number.filter { it.isDigit() }.takeLast(9) }
+    return list
+}
