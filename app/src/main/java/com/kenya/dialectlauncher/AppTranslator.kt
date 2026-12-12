@@ -77,7 +77,7 @@ fun translateAppLabel(originalName: String, dialectId: String): String {
         "messages" to "Ndeto (SMS)", "messaging" to "Ndeto (SMS)",
         "camera" to "Mbica", "gallery" to "Mbica Ciakwa", "photos" to "Mbica Ciakwa",
         "settings" to "Mĩbango", "calculator" to "Gũtara",
-        "clock" to "Thaa", "calendar" to "Kalenda",
+        "clock" to "Thaa", "calendar" to "Karenda",
         "facebook" to "Wangbook",
         "files" to "Mabuku", "my files" to "Mabuku Makwa", "file manager" to "Mabuku",
         "music" to "Nyĩmbo", "fm radio" to "Redio", "radio" to "Redio",
@@ -86,7 +86,8 @@ fun translateAppLabel(originalName: String, dialectId: String): String {
         "notes" to "Mandĩko", "recorder" to "Kũnyita Mũgambo",
         "weather" to "Rĩera", "sim toolkit" to "M-Pesa / SIM"
     )
-    val dict = if (dialectId == "gikuyu") kikuyuMap else luoMap
+    val isKikuyu = dialectId.equals("kikuyu", true) || dialectId.equals("gikuyu", true)
+    val dict = if (isKikuyu) kikuyuMap else luoMap
     return dict[key] ?: originalName
 }
 
@@ -95,9 +96,10 @@ fun formatDialectDate(date: Date, dialectId: String): String {
     val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
     val dayNum = cal.get(Calendar.DAY_OF_MONTH)
     val luoDays = listOf("", "Jumapil", "Wuok Tich", "Tich Ariyo", "Tich Adek", "Tich Ang'wen", "Tich Abich", "Ngeso")
-    val kikuyuDays = listOf("", "Kĩũmĩa", "Wambere", "Wakerĩ", "Wagatathũ", "Wagatano", "Wagatandatũ", "Kũmũthĩ")
+    val kikuyuDays = listOf("", "Kĩũmĩa", "Wambere", "Wakerĩ", "Wagatathũ", "Wagatano", "Wagatandatũ", "Njuuma")
     val monthName = SimpleDateFormat("MMMM", Locale.getDefault()).format(date)
-    val dayLabel = if (dialectId == "gikuyu") kikuyuDays[dayOfWeek] else luoDays[dayOfWeek]
+    val isKikuyu = dialectId.equals("kikuyu", true) || dialectId.equals("gikuyu", true)
+    val dayLabel = if (isKikuyu) kikuyuDays[dayOfWeek] else luoDays[dayOfWeek]
     return "$dayLabel, $dayNum $monthName"
 }
 
