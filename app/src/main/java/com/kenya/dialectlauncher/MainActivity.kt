@@ -14,10 +14,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -39,6 +38,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
+import kotlin.math.abs
 import kotlin.math.roundToInt
 class MainActivity : ComponentActivity() {
     private var homeTrigger by mutableIntStateOf(0)
@@ -55,7 +55,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeDialectScreen(homeTrigger: Int = 0) {
     val context = LocalContext.current
@@ -64,10 +63,14 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     val dialects = remember { DialectRepository.loadAllDialects(context) }
     val savedId by DialectRepository.getSelectedDialectId(context).collectAsState(initial = null)
     val activePack = dialects.find { it.meta.dialect_id == savedId } ?: dialects.firstOrNull()
+    val isKikuyu = (activePack?.meta?.dialect_id ?: "dholuo").let {
+        it.equals("kikuyu", true) || it.equals("gikuyu", true)
+    }
 
     var searchQuery by remember { mutableStateOf("") }
     var showSetupDialog by remember { mutableStateOf(false) }
     var showPhoneScreen by remember { mutableStateOf(false) }
+    var showAllApps by remember { mutableStateOf(false) }
     var themeIndex by remember { mutableIntStateOf(0) }
     var customWallpaper by remember { mutableStateOf(loadSavedWallpaper(context)) }
     var currentTime by remember { mutableStateOf("") }
@@ -76,10 +79,10 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     var draggingPkg by remember { mutableStateOf<String?>(null) }
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
     val activeTheme = launcherThemes[(if (themeIndex == 0) 0 else themeIndex - 1) % launcherThemes.size]
-
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) customWallpaper = saveWallpaperFromUri(context, uri)
     }
+
     LaunchedEffect(activePack?.meta?.dialect_id) {
         while (true) {
             val now = Date()
@@ -89,30 +92,26 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         }
     }
 
-    val allApps = remember(activePack?.meta?.dialect_id) { loadTranslatedApps(context, activePack?.meta?.dialect_id ?: "dholuo") }
+    val allApps = remember(activePack?.meta?.dialect_id) {
+        loadTranslatedApps(context, activePack?.meta?.dialect_id ?: "dholuo")
+    }
     var pinnedPackages by remember(allApps) { mutableStateOf(loadPinnedPackages(context, allApps)) }
-
-    val pages = remember(searchQuery, allApps, pinnedPackages) {
-        if (searchQuery.isNotBlank()) {
-            val matches = allApps.filter { it.translatedName.contains(searchQuery, true) || it.originalName.contains(searchQuery, true) }
-            if (matches.isEmpty()) listOf(emptyList()) else matches.chunked(16)
-        } else {
-            val frontPage = pinnedPackages.mapNotNull { pkg -> allApps.find { it.packageName == pkg } }.take(16)
-            val frontSet = frontPage.map { it.packageName }.toSet()
-            val otherApps = allApps.filter { it.packageName !in frontSet }
-            val otherPages = if (otherApps.isEmpty()) emptyList() else otherApps.chunked(16)
-            listOf(frontPage) + otherPages
+    val frontApps = remember(allApps, pinnedPackages) {
+        pinnedPackages.mapNotNull { pkg -> allApps.find { it.packageName == pkg } }
+    }
+    val drawerApps = remember(searchQuery, allApps) {
+        if (searchQuery.isBlank()) allApps
+        else allApps.filter {
+            it.translatedName.contains(searchQuery, true) || it.originalName.contains(searchQuery, true)
         }
     }
-
-    val pagerState = rememberPagerState(pageCount = { pages.size.coerceAtLeast(1) })
 
     LaunchedEffect(homeTrigger) {
         if (homeTrigger > 0) {
             showPhoneScreen = false
             showSetupDialog = false
+            showAllApps = false
             searchQuery = ""
-            pagerState.animateScrollToPage(0)
         }
     }
 
@@ -121,141 +120,175 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         DialectPhoneScreen(dialectId = activePack?.meta?.dialect_id ?: "dholuo") { showPhoneScreen = false }
         return
     }
-    BackHandler {
-        if (pagerState.currentPage > 0) scope.launch { pagerState.animateScrollToPage(0) }
-    }
+    BackHandler { if (showAllApps) { showAllApps = false; searchQuery = "" } }
     val bgModifier = when {
         customWallpaper != null -> Modifier.background(Color.Black.copy(alpha = 0.25f))
         themeIndex == 0 -> Modifier.background(Color.Black.copy(alpha = 0.22f))
         else -> Modifier.background(Brush.verticalGradient(activeTheme.colors))
     }
+    val cellW = with(density) { 86.dp.toPx() }
+    val cellH = with(density) { 104.dp.toPx() }
+    val removeThreshold = with(density) { (-45).dp.toPx() }
+    val swipeThreshold = with(density) { 55.dp.toPx() }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier.fillMaxSize().pointerInput(showAllApps, draggingPkg) {
+            var totalDragY = 0f
+            detectVerticalDragGestures(
+                onDragStart = { totalDragY = 0f },
+                onVerticalDrag = { _, dragAmount ->
+                    if (draggingPkg == null) {
+                        totalDragY += dragAmount
+                        if (!showAllApps && totalDragY < -swipeThreshold) {
+                            showAllApps = true
+                            totalDragY = 0f
+                        } else if (showAllApps && totalDragY > swipeThreshold * 1.6f) {
+                            showAllApps = false
+                            searchQuery = ""
+                            totalDragY = 0f
+                        }
+                    }
+                }
+            )
+        }
+    ) {
         if (customWallpaper != null) {
-            Image(bitmap = customWallpaper!!, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Image(customWallpaper!!, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
         Box(Modifier.fillMaxSize().then(bgModifier).statusBarsPadding().navigationBarsPadding()) {
             Column(Modifier.fillMaxSize()) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Column {
                         Text(currentTime, fontSize = 38.sp, fontWeight = FontWeight.Bold, color = Color.White)
                         Text(currentDate, fontSize = 14.sp, color = activeTheme.accent, fontWeight = FontWeight.Medium)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { photoPicker.launch("image/*") }, modifier = Modifier.background(activeTheme.cardColor.copy(alpha = 0.85f), CircleShape).size(38.dp)) {
-                            Icon(Icons.Default.Image, "Gallery Photo", tint = activeTheme.accent, modifier = Modifier.size(20.dp))
-                        }
-                        IconButton(onClick = {
-                            if (customWallpaper != null) {
-                                File(context.filesDir, "custom_wallpaper.jpg").delete()
-                                customWallpaper = null
-                                themeIndex = 0
-                            } else {
-                                themeIndex = (themeIndex + 1) % (launcherThemes.size + 1)
-                            }
-                        }, modifier = Modifier.background(activeTheme.cardColor.copy(alpha = 0.85f), CircleShape).size(38.dp)) {
-                            Icon(Icons.Default.Palette, "Background", tint = activeTheme.accent, modifier = Modifier.size(20.dp))
-                        }
-                        Surface(onClick = { showSetupDialog = true }, shape = CircleShape, color = activeTheme.cardColor.copy(alpha = 0.85f), border = BorderStroke(1.dp, activeTheme.accent)) {
-                            Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        IconButton(
+                            onClick = { photoPicker.launch("image/*") },
+                            modifier = Modifier.background(activeTheme.cardColor.copy(alpha = 0.85f), CircleShape).size(38.dp)
+                        ) { Icon(Icons.Default.Image, "Gallery", tint = activeTheme.accent, modifier = Modifier.size(20.dp)) }
+                        IconButton(
+                            onClick = {
+                                if (customWallpaper != null) {
+                                    File(context.filesDir, "custom_wallpaper.jpg").delete()
+                                    customWallpaper = null; themeIndex = 0
+                                } else themeIndex = (themeIndex + 1) % (launcherThemes.size + 1)
+                            },
+                            modifier = Modifier.background(activeTheme.cardColor.copy(alpha = 0.85f), CircleShape).size(38.dp)
+                        ) { Icon(Icons.Default.Palette, "Theme", tint = activeTheme.accent, modifier = Modifier.size(20.dp)) }
+                        Surface(
+                            onClick = { showSetupDialog = true },
+                            shape = CircleShape,
+                            color = activeTheme.cardColor.copy(alpha = 0.85f),
+                            border = BorderStroke(1.dp, activeTheme.accent)
+                        ) {
+                            Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Default.Language, null, tint = activeTheme.accent, modifier = Modifier.size(18.dp))
-                                Text(activePack?.meta?.display_name ?: "Dholuo", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Spacer(Modifier.width(4.dp))
+                                Text(activePack?.meta?.display_name ?: "Dholuo", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
                 }
+                if (draggingPkg != null) {
+                    val overRemove = dragOffset.y < removeThreshold
+                    Surface(
+                        color = if (overRemove) Color(0xFFD32F2F) else Color(0xFFB71C1C).copy(alpha = 0.82f),
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp)
+                    ) {
+                        Row(Modifier.padding(vertical = 10.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Delete, null, tint = Color.White)
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (isKikuyu) "Ruta haha (Drop to Remove)" else "Gol ka (Drop to Remove)", color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
 
-                OutlinedTextField(
-                    value = searchQuery, onValueChange = { searchQuery = it }, singleLine = true, shape = RoundedCornerShape(24.dp),
-                    placeholder = { Text(activePack?.status_and_alerts?.get("search_placeholder") ?: "Many app ka...", color = Color.White.copy(alpha = 0.75f)) },
-                    leadingIcon = { Icon(Icons.Default.Search, null, tint = activeTheme.accent) },
-                    trailingIcon = { if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Default.Clear, null, tint = Color.White) } },
-                    colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedContainerColor = Color.Black.copy(alpha = 0.35f), unfocusedContainerColor = Color.Black.copy(alpha = 0.28f), focusedBorderColor = activeTheme.accent, unfocusedBorderColor = Color.White.copy(alpha = 0.35f)),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-                )
-                HorizontalPager(
-                    state = pagerState,
-                    userScrollEnabled = draggingPkg == null,
-                    modifier = Modifier.weight(1f).fillMaxWidth()
-                ) { pageIndex ->
-                    val pageApps = pages.getOrElse(pageIndex) { emptyList() }
-                    val isFrontPage = pageIndex == 0 && searchQuery.isBlank()
-                    val cellW = with(density) { 86.dp.toPx() }
-                    val cellH = with(density) { 104.dp.toPx() }
-
+                if (!showAllApps) {
+                    Spacer(Modifier.weight(1f))
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(4),
                         userScrollEnabled = false,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp)
                     ) {
-                        itemsIndexed(pageApps, key = { _, app -> app.packageName }) { idx, app ->
+                        itemsIndexed(frontApps, key = { _, app -> app.packageName }) { idx, app ->
                             val isDragging = draggingPkg == app.packageName
-                            val dragMod = if (isFrontPage) {
-                                Modifier.pointerInput(app.packageName, pageApps.size) {
-                                    detectDragGesturesAfterLongPress(
-                                        onDragStart = { draggingPkg = app.packageName; dragOffset = Offset.Zero },
-                                        onDrag = { change, amount -> change.consume(); dragOffset += amount },
-                                        onDragEnd = {
-                                            val colShift = (dragOffset.x / cellW).roundToInt()
-                                            val rowShift = (dragOffset.y / cellH).roundToInt()
-                                            val targetIdx = (idx + rowShift * 4 + colShift).coerceIn(0, pageApps.lastIndex)
-                                            if (targetIdx != idx) {
-                                                val list = pinnedPackages.toMutableList()
-                                                val item = list.removeAt(idx)
-                                                list.add(targetIdx, item)
-                                                pinnedPackages = list
-                                                savePinnedPackages(context, list)
-                                            }
-                                            draggingPkg = null; dragOffset = Offset.Zero
-                                        },
-                                        onDragCancel = { draggingPkg = null; dragOffset = Offset.Zero }
-                                    )
-                                }
-                            } else {
-                                Modifier.combinedClickable(
-                                    onClick = {
-                                        if (app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true)) showPhoneScreen = true
-                                        else context.packageManager.getLaunchIntentForPackage(app.packageName)?.let { context.startActivity(it) }
-                                    },
-                                    onLongClick = { pinDialogApp = app }
-                                )
-                            }
-
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
                                     .zIndex(if (isDragging) 10f else 0f)
-                                    .graphicsLayer { if (isDragging) { translationX = dragOffset.x; translationY = dragOffset.y; scaleX = 1.15f; scaleY = 1.15f } }
+                                    .graphicsLayer {
+                                        if (isDragging) {
+                                            translationX = dragOffset.x; translationY = dragOffset.y
+                                            scaleX = 1.15f; scaleY = 1.15f
+                                        }
+                                    }
                                     .clip(RoundedCornerShape(12.dp))
-                                    .then(if (isFrontPage) Modifier.clickable {
-                                        if (app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true)) showPhoneScreen = true
-                                        else context.packageManager.getLaunchIntentForPackage(app.packageName)?.let { context.startActivity(it) }
-                                    } else Modifier)
-                                    .then(dragMod)
-                                    .padding(vertical = 4.dp)
+                                    .clickable { openLauncherApp(context, app) { showPhoneScreen = true } }
+                                    .pointerInput(app.packageName, frontApps.size) {
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = { draggingPkg = app.packageName; dragOffset = Offset.Zero },
+                                            onDrag = { change, amount -> change.consume(); dragOffset += amount },
+                                            onDragEnd = {
+                                                if (abs(dragOffset.x) < 16f && abs(dragOffset.y) < 16f) {
+                                                    pinDialogApp = app
+                                                } else if (dragOffset.y < removeThreshold) {
+                                                    val list = pinnedPackages.filterNot { it == app.packageName }
+                                                    pinnedPackages = list; savePinnedPackages(context, list)
+                                                } else {
+                                                    val list = pinnedPackages.toMutableList()
+                                                    val target = (idx + (dragOffset.y / cellH).roundToInt() * 4 + (dragOffset.x / cellW).roundToInt()).coerceIn(0, frontApps.lastIndex)
+                                                    if (target != idx) { val item = list.removeAt(idx); list.add(target, item) }
+                                                    pinnedPackages = list; savePinnedPackages(context, list)
+                                                }
+                                                draggingPkg = null; dragOffset = Offset.Zero
+                                            },
+                                            onDragCancel = { draggingPkg = null; dragOffset = Offset.Zero }
+                                        )
+                                    }.padding(vertical = 4.dp)
                             ) {
                                 if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(54.dp).clip(RoundedCornerShape(14.dp)))
                                 else Box(Modifier.size(54.dp).background(activeTheme.cardColor, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White) }
                                 Spacer(Modifier.height(6.dp))
-                                Text(app.translatedName, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, lineHeight = 14.sp)
+                                Text(app.translatedName, color = Color.White, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                             }
                         }
                     }
-                }
-                if (pages.size > 1) {
-                    Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                        repeat(pages.size) { index ->
-                            val selected = pagerState.currentPage == index
-                            Box(
-                                Modifier
-                                    .padding(horizontal = 4.dp)
-                                    .size(if (selected) 10.dp else 7.dp)
-                                    .clip(CircleShape)
-                                    .background(if (selected) activeTheme.accent else Color.White.copy(alpha = 0.45f))
-                            )
+                    Column(Modifier.fillMaxWidth().clickable { showAllApps = true }.padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Icon(Icons.Default.KeyboardArrowUp, null, tint = Color.White.copy(alpha = 0.85f))
+                        Text(if (isKikuyu) "Apps Ciothe" else "Apps Duto", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+                    }
+                } else {
+                    OutlinedTextField(
+                        value = searchQuery, onValueChange = { searchQuery = it }, singleLine = true, shape = RoundedCornerShape(24.dp),
+                        placeholder = { Text(activePack?.status_and_alerts?.get("search_placeholder") ?: "Many app ka...", color = Color.White.copy(alpha = 0.75f)) },
+                        leadingIcon = { Icon(Icons.Default.Search, null, tint = activeTheme.accent) },
+                        trailingIcon = { IconButton(onClick = { showAllApps = false; searchQuery = "" }) { Icon(Icons.Default.KeyboardArrowDown, null, tint = Color.White) } },
+                        colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedContainerColor = Color.Black.copy(alpha = 0.35f), unfocusedContainerColor = Color.Black.copy(alpha = 0.28f)),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+                    )
+                    LazyVerticalGrid(columns = GridCells.Fixed(4), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+                        items(drawerApps, key = { it.packageName }) { app ->
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier.clip(RoundedCornerShape(12.dp)).combinedClickable(
+                                    onClick = { openLauncherApp(context, app) { showPhoneScreen = true } },
+                                    onLongClick = { pinDialogApp = app }
+                                ).padding(vertical = 4.dp)
+                            ) {
+                                if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(54.dp).clip(RoundedCornerShape(14.dp)))
+                                else Box(Modifier.size(54.dp).background(activeTheme.cardColor, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White) }
+                                Spacer(Modifier.height(6.dp))
+                                Text(app.translatedName, color = Color.White, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                            }
                         }
                     }
                 }
@@ -264,17 +297,16 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     }
 
     pinDialogApp?.let { target ->
+        val pinned = target.packageName in pinnedPackages
         AlertDialog(
             onDismissRequest = { pinDialogApp = null },
             title = { Text(target.translatedName) },
-            text = { Text("Add this app to your Front Page (Page 1)?") },
+            text = { Text(if (pinned) "Remove from Front Page?" else "Add to Front Page?") },
             confirmButton = {
                 TextButton(onClick = {
-                    val updated = (pinnedPackages + target.packageName).distinct().take(16)
-                    pinnedPackages = updated
-                    savePinnedPackages(context, updated)
-                    pinDialogApp = null
-                }) { Text("Add to Front Page") }
+                    val updated = if (pinned) pinnedPackages.filterNot { it == target.packageName } else (pinnedPackages + target.packageName).distinct().take(16)
+                    pinnedPackages = updated; savePinnedPackages(context, updated); pinDialogApp = null
+                }) { Text(if (pinned) "Remove" else "Add") }
             },
             dismissButton = { TextButton(onClick = { pinDialogApp = null }) { Text("Cancel") } }
         )
@@ -292,15 +324,8 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                         }
                     }
                     HorizontalDivider()
-                    Button(onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } }, modifier = Modifier.fillMaxWidth()) {
-                        Text(activePack?.onboarding_wizard?.get("step_2_set_launcher") ?: "Set Default Launcher")
-                    }
-                    OutlinedButton(onClick = {
-                        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-                        imm.showInputMethodPicker()
-                    }, modifier = Modifier.fillMaxWidth()) {
-                        Text(activePack?.onboarding_wizard?.get("step_3_enable_keyboard") ?: "Enable Dialect Keyboard")
-                    }
+                    Button(onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } }, modifier = Modifier.fillMaxWidth()) { Text("Set Default Launcher") }
+                    OutlinedButton(onClick = { (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker() }, modifier = Modifier.fillMaxWidth()) { Text("Enable Dialect Keyboard") }
                 }
             },
             confirmButton = { TextButton(onClick = { showSetupDialog = false }) { Text("OK") } }
@@ -308,34 +333,30 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     }
 }
 
+fun openLauncherApp(context: Context, app: InstalledAppInfo, onOpenDialer: () -> Unit) {
+    if (app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true)) onOpenDialer()
+    else context.packageManager.getLaunchIntentForPackage(app.packageName)?.let { context.startActivity(it) }
+}
+
 fun loadPinnedPackages(context: Context, allApps: List<InstalledAppInfo>): List<String> {
-    val prefs = context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE)
-    val saved = prefs.getString("front_page_pkgs", null)
+    val saved = context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE).getString("front_page_pkgs", null)
     if (saved != null) return saved.split(",").filter { it.isNotBlank() }
-    val priorityKeys = listOf("phone", "dialer", "messages", "messaging", "sim toolkit", "camera")
-    val bottomRow = priorityKeys.mapNotNull { key -> allApps.find { it.originalName.equals(key, true) }?.packageName }.distinct().take(4)
-    val topDefaults = allApps.map { it.packageName }.filter { it !in bottomRow }.take(12)
-    return topDefaults + bottomRow
+    val priority = listOf("phone", "dialer", "messages", "messaging", "sim toolkit", "camera")
+    val defaults = priority.mapNotNull { key -> allApps.find { it.originalName.equals(key, true) }?.packageName }.distinct().take(4)
+    return if (defaults.size >= 4) defaults else (defaults + allApps.map { it.packageName }).distinct().take(4)
 }
 
 fun savePinnedPackages(context: Context, pkgs: List<String>) {
-    context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE)
-        .edit().putString("front_page_pkgs", pkgs.joinToString(",")).apply()
+    context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE).edit().putString("front_page_pkgs", pkgs.joinToString(",")).apply()
 }
 
-fun saveWallpaperFromUri(context: Context, uri: Uri): ImageBitmap? {
-    return runCatching {
-        val file = File(context.filesDir, "custom_wallpaper.jpg")
-        context.contentResolver.openInputStream(uri)?.use { input ->
-            file.outputStream().use { output -> input.copyTo(output) }
-        }
-        BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
-    }.getOrNull()
-}
+fun saveWallpaperFromUri(context: Context, uri: Uri): ImageBitmap? = runCatching {
+    val file = File(context.filesDir, "custom_wallpaper.jpg")
+    context.contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { output -> input.copyTo(output) } }
+    BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
+}.getOrNull()
 
-fun loadSavedWallpaper(context: Context): ImageBitmap? {
-    return runCatching {
-        val file = File(context.filesDir, "custom_wallpaper.jpg")
-        if (file.exists()) BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() else null
-    }.getOrNull()
-}
+fun loadSavedWallpaper(context: Context): ImageBitmap? = runCatching {
+    val file = File(context.filesDir, "custom_wallpaper.jpg")
+    if (file.exists()) BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() else null
+}.getOrNull()
