@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeDialectScreen(homeTrigger: Int = 0) {
     val context = LocalContext.current
