@@ -1,12 +1,14 @@
 package com.kenya.dialectlauncher
 
 import android.Manifest
+import android.accounts.AccountManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.CallLog
 import android.provider.ContactsContract
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
@@ -34,37 +36,72 @@ import java.util.*
 
 data class CallItem(val name: String, val number: String, val type: Int, val time: String)
 data class ContactItem(val name: String, val number: String)
-
 @Composable
 fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     val context = LocalContext.current
-    val clipboardManager = LocalClipboardManager.current
+    val clipboard = LocalClipboardManager.current
     val isKikuyu = dialectId.equals("kikuyu", true) || dialectId.equals("gikuyu", true)
     var tab by remember { mutableIntStateOf(0) }
     var dial by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
-    val perms = arrayOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE)
-    var ok by remember { mutableStateOf(perms.take(2).all { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> ok = r.values.all { it } }
+    var selectedNumber by remember { mutableStateOf<String?>(null) }
+    var selectedIsSaved by remember { mutableStateOf(true) }
+    val perms = arrayOf(
+        Manifest.permission.READ_CALL_LOG,
+        Manifest.permission.READ_CONTACTS,
+        Manifest.permission.CALL_PHONE,
+        Manifest.permission.GET_ACCOUNTS
+    )
+    var ok by remember {
+        mutableStateOf(perms.take(2).all {
+            ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+        })
+    }
+    val launcher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { r ->
+        ok = perms.take(2).all { r[it] == true ||
+            ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+    }
 
     LaunchedEffect(Unit) { if (!ok) launcher.launch(perms) }
     val logs = remember(ok) { if (ok) fetchCallLogs(context) else emptyList() }
     val contacts = remember(ok) { if (ok) fetchContacts(context) else emptyList() }
-    val filtered = remember(query, contacts) { if (query.isBlank()) contacts else contacts.filter { it.name.contains(query, true) || it.number.contains(query, true) } }
-
+    val savedDigits = remember(contacts) { contacts.map { normalizeKenyanDigits(it.number) }.toSet() }
+    val filtered = remember(query, contacts) {
+        if (query.isBlank()) contacts
+        else contacts.filter { it.name.contains(query, true) || it.number.contains(query, true) }
+    }
     Surface(Modifier.fillMaxSize(), color = Color(0xFFF7F8FA)) {
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, null) }
-                Text(if (isKikuyu) "Thimũ cia Ica Ikuhĩ" else "Simu Machiegni", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Row(
+                Modifier.fillMaxWidth().padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, null) }
+                    Text(if (isKikuyu) "Thimũ cia Ica Ikuhĩ" else "Simu Machiegni", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
+                IconButton(onClick = { selectedNumber = dial; selectedIsSaved = false }) {
+                    Icon(Icons.Default.PersonAdd, "Save Number", tint = Color(0xFF1B5E20))
+                }
             }
             ScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
-                listOf(if (isKikuyu) "Ciothe" else "Duto", if (isKikuyu) "Thimũ Itahũrĩtwo" else "Ma Ok Imako", if (isKikuyu) "Andũ Akwa" else "Joma Ang'eyo", if (isKikuyu) "Hũũra Thimũ" else "Goyo Simu")
-                    .forEachIndexed { idx, label -> Tab(selected = tab == idx, onClick = { tab = idx }, text = { Text(label, fontWeight = FontWeight.SemiBold) }) }
+                listOf(
+                    if (isKikuyu) "Ciothe" else "Duto",
+                    if (isKikuyu) "Thimũ Itahũrĩtwo" else "Ma Ok Imako",
+                    if (isKikuyu) "Andũ Akwa" else "Joma Ang'eyo",
+                    if (isKikuyu) "Hũũra Thimũ" else "Goyo Simu"
+                ).forEachIndexed { idx, label ->
+                    Tab(selected = tab == idx, onClick = { tab = idx }, text = { Text(label, fontWeight = FontWeight.SemiBold) })
+                }
             }
             if (!ok && tab != 3) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Button(onClick = { launcher.launch(perms) }) { Text(if (isKikuyu) "Hingũra Thimũ & Andũ" else "Yaw Simu gi Joma Ang'eyo") }
+                    Button(onClick = { launcher.launch(perms) }) {
+                        Text(if (isKikuyu) "Hingũra Thimũ & Andũ" else "Yaw Simu gi Joma Ang'eyo")
+                    }
                 }
             } else when (tab) {
                 0, 1 -> {
@@ -72,18 +109,23 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                     LazyColumn(Modifier.weight(1f)) {
                         items(items) { c ->
                             val missed = c.type == CallLog.Calls.MISSED_TYPE
+                            val isSaved = c.name.isNotBlank() || normalizeKenyanDigits(c.number) in savedDigits
                             ListItem(
-                                headlineContent = { Text(c.name.ifBlank { c.number }, color = if (missed) Color(0xFFD32F2F) else Color.Black, fontWeight = FontWeight.SemiBold) },
-                                supportingContent = { Text(if (missed) (if (isKikuyu) "Thimũ ĩtahũrĩtwo • ${c.time}" else "Simu ma ok imako • ${c.time}") else "${c.number} • ${c.time}") },
+                                headlineContent = {
+                                    Text(
+                                        c.name.ifBlank { c.number },
+                                        color = if (missed) Color(0xFFD32F2F) else Color.Black,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                },
+                                supportingContent = {
+                                    Text(if (missed) (if (isKikuyu) "Thimũ ĩtahũrĩtwo • ${c.time}" else "Simu ma ok imako • ${c.time}") else "${c.number} • ${c.time}")
+                                },
                                 leadingContent = { Icon(if (missed) Icons.Default.CallMissed else Icons.Default.Call, null, tint = if (missed) Color(0xFFD32F2F) else Color(0xFF2E7D32)) },
                                 trailingContent = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        IconButton(onClick = { openSms(context, c.number) }) { Icon(Icons.Default.Message, "SMS", tint = Color(0xFF1976D2)) }
-                                        IconButton(onClick = { openWhatsApp(context, c.number) }) { Icon(Icons.Default.Chat, "WhatsApp", tint = Color(0xFF25D366)) }
-                                        IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, "Call", tint = Color(0xFF1B5E20)) }
-                                    }
+                                    IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, "Call", tint = Color(0xFF1B5E20)) }
                                 },
-                                modifier = Modifier.clickable { placeCall(context, c.number) }
+                                modifier = Modifier.clickable { selectedNumber = c.number; selectedIsSaved = isSaved }
                             )
                             HorizontalDivider()
                         }
@@ -102,15 +144,15 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                             ListItem(
                                 headlineContent = { Text(c.name, fontWeight = FontWeight.SemiBold) },
                                 supportingContent = { Text(c.number) },
-                                leadingContent = { Box(Modifier.size(40.dp).background(Color(0xFF1B5E20), CircleShape), contentAlignment = Alignment.Center) { Text(c.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold) } },
-                                trailingContent = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        IconButton(onClick = { openSms(context, c.number) }) { Icon(Icons.Default.Message, "SMS", tint = Color(0xFF1976D2)) }
-                                        IconButton(onClick = { openWhatsApp(context, c.number) }) { Icon(Icons.Default.Chat, "WhatsApp", tint = Color(0xFF25D366)) }
-                                        IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, "Call", tint = Color(0xFF1B5E20)) }
+                                leadingContent = {
+                                    Box(Modifier.size(40.dp).background(Color(0xFF1B5E20), CircleShape), contentAlignment = Alignment.Center) {
+                                        Text(c.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
                                     }
                                 },
-                                modifier = Modifier.clickable { placeCall(context, c.number) }
+                                trailingContent = {
+                                    IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, "Call", tint = Color(0xFF1B5E20)) }
+                                },
+                                modifier = Modifier.clickable { selectedNumber = c.number; selectedIsSaved = true }
                             )
                             HorizontalDivider()
                         }
@@ -126,33 +168,41 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                         shape = RoundedCornerShape(16.dp),
                         leadingIcon = {
                             IconButton(onClick = {
-                                val pasted = clipboardManager.getText()?.text.orEmpty()
-                                val cleaned = pasted.filter { it.isDigit() || it in setOf('+', '*', '#') }
+                                val cleaned = clipboard.getText()?.text.orEmpty().filter { it.isDigit() || it in setOf('+', '*', '#') }
                                 if (cleaned.isNotEmpty()) dial += cleaned
-                            }) { Icon(Icons.Default.ContentPaste, contentDescription = "Paste") }
+                            }) { Icon(Icons.Default.ContentPaste, "Paste") }
                         },
                         trailingIcon = {
                             if (dial.isNotEmpty()) {
-                                IconButton(onClick = { clipboardManager.setText(AnnotatedString(dial)) }) {
-                                    Icon(Icons.Default.ContentCopy, contentDescription = "Copy")
-                                }
+                                IconButton(onClick = { clipboard.setText(AnnotatedString(dial)) }) { Icon(Icons.Default.ContentCopy, "Copy") }
                             }
                         },
                         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
                     )
                     listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("*", "0", "#")).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            row.forEach { d -> OutlinedButton(onClick = { dial += d }, shape = CircleShape, modifier = Modifier.size(72.dp).padding(4.dp)) { Text(d, fontSize = 24.sp, fontWeight = FontWeight.Bold) } }
+                            row.forEach { d ->
+                                OutlinedButton(onClick = { dial += d }, shape = CircleShape, modifier = Modifier.size(72.dp).padding(4.dp)) {
+                                    Text(d, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (dial.isNotEmpty()) {
-                            IconButton(onClick = { openSms(context, dial) }) { Icon(Icons.Default.Message, "SMS", tint = Color(0xFF1976D2)) }
-                            IconButton(onClick = { openWhatsApp(context, dial) }) { Icon(Icons.Default.Chat, "WhatsApp", tint = Color(0xFF25D366)) }
+                            IconButton(onClick = { selectedNumber = dial; selectedIsSaved = normalizeKenyanDigits(dial) in savedDigits }) {
+                                Icon(Icons.Default.MoreVert, "Options", tint = Color(0xFF1976D2))
+                            }
                         }
-                        Button(onClick = { if (dial.isNotBlank()) placeCall(context, dial) }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)), shape = RoundedCornerShape(24.dp), modifier = Modifier.height(54.dp).width(150.dp)) {
-                            Icon(Icons.Default.Call, null); Spacer(Modifier.width(6.dp)); Text(if (isKikuyu) "Hũũra Thimũ" else "Goyo Simu", fontSize = 15.sp)
+                        Button(
+                            onClick = { if (dial.isNotBlank()) placeCall(context, dial) },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
+                            shape = RoundedCornerShape(24.dp),
+                            modifier = Modifier.height(54.dp).width(150.dp)
+                        ) {
+                            Icon(Icons.Default.Call, null); Spacer(Modifier.width(6.dp))
+                            Text(if (isKikuyu) "Hũũra Thimũ" else "Goyo Simu", fontSize = 14.sp)
                         }
                         if (dial.isNotEmpty()) IconButton(onClick = { dial = dial.dropLast(1) }) { Icon(Icons.Default.Backspace, null) }
                     }
@@ -160,26 +210,117 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
             }
         }
     }
+
+    selectedNumber?.let { target ->
+        NumberActionDialog(
+            context = context,
+            number = target,
+            isSaved = selectedIsSaved,
+            isKikuyu = isKikuyu,
+            onCopy = {
+                clipboard.setText(AnnotatedString(target))
+                Toast.makeText(context, "Copied: $target", Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { selectedNumber = null }
+        )
+    }
+}
+@Composable
+fun NumberActionDialog(
+    context: Context,
+    number: String,
+    isSaved: Boolean,
+    isKikuyu: Boolean,
+    onCopy: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val googleAccounts = remember {
+        runCatching {
+            AccountManager.get(context).getAccountsByType("com.google").map { it.name }
+        }.getOrDefault(emptyList())
+    }
+    var accountMenuOpen by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(number.ifBlank { if (isKikuyu) "Namba Njerũ" else "Namba Manyien" }) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (number.isNotBlank()) {
+                    OutlinedButton(onClick = { onCopy(); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (isKikuyu) "Kobia Namba (Copy)" else "Kop Namba (Copy)")
+                    }
+                    OutlinedButton(onClick = { openSms(context, number); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (isKikuyu) "Ndeto (SMS)" else "Ote (SMS)")
+                    }
+                    OutlinedButton(onClick = { openWhatsAppPackage(context, number, "com.whatsapp"); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
+                        Text("WhatsApp")
+                    }
+                    OutlinedButton(onClick = { openWhatsAppPackage(context, number, "com.whatsapp.w4b"); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
+                        Text("WhatsApp Business")
+                    }
+                }
+                if (!isSaved) {
+                    Box(Modifier.fillMaxWidth()) {
+                        Button(onClick = { accountMenuOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (isKikuyu) "Iga Namba (Save to Gmail / Phone)" else "Kan Namba (Save to Gmail / Phone)")
+                        }
+                        DropdownMenu(expanded = accountMenuOpen, onDismissRequest = { accountMenuOpen = false }) {
+                            googleAccounts.forEach { email ->
+                                DropdownMenuItem(
+                                    text = { Text("Gmail: $email") },
+                                    onClick = { accountMenuOpen = false; saveNewContact(context, number, email); onDismiss() }
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text("Google / Gmail (Choose in Contacts)") },
+                                onClick = { accountMenuOpen = false; saveNewContact(context, number, null); onDismiss() }
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+    )
+}
+
+fun normalizeKenyanDigits(number: String): String {
+    val digits = number.filter { it.isDigit() }
+    return when {
+        digits.startsWith("0") && digits.length == 10 -> "254${digits.drop(1)}"
+        (digits.startsWith("7") || digits.startsWith("1")) && digits.length == 9 -> "254$digits"
+        else -> digits
+    }
 }
 
 fun placeCall(context: Context, number: String) {
     val canCall = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
-    val action = if (canCall) Intent.ACTION_CALL else Intent.ACTION_DIAL
-    runCatching { context.startActivity(Intent(action, Uri.parse("tel:${Uri.encode(number)}"))) }
+    runCatching { context.startActivity(Intent(if (canCall) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.parse("tel:${Uri.encode(number)}"))) }
 }
 
-fun openSms(context: Context, number: String) {
-    runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${Uri.encode(number)}"))) }
+fun openSms(context: Context, number: String) = runCatching {
+    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${Uri.encode(number)}")))
 }
 
-fun openWhatsApp(context: Context, number: String) {
-    val digits = number.filter { it.isDigit() }
-    val intl = when {
-        digits.startsWith("0") && digits.length == 10 -> "254${digits.drop(1)}"
-        digits.startsWith("7") || digits.startsWith("1") -> "254$digits"
-        else -> digits
+fun openWhatsAppPackage(context: Context, number: String, pkg: String) {
+    val intl = normalizeKenyanDigits(number)
+    val chatUrl = "https://" + "api." + "whatsapp.com" + "/send?phone=$intl"
+    val direct = Intent(Intent.ACTION_VIEW, Uri.parse(chatUrl)).setPackage(pkg)
+    if (runCatching { context.startActivity(direct) }.isFailure) {
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(chatUrl))) }
     }
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://whatsapp.com"))
+}
+
+fun saveNewContact(context: Context, number: String, gmailAccount: String?) {
+    val intent = Intent(ContactsContract.Intents.Insert.ACTION).apply {
+        type = ContactsContract.RawContacts.CONTENT_TYPE
+        if (number.isNotBlank()) putExtra(ContactsContract.Intents.Insert.PHONE, number)
+        if (!gmailAccount.isNullOrBlank()) {
+            putExtra("com.android.contacts.extra.ACCOUNT_TYPE", "com.google")
+            putExtra("com.android.contacts.extra.ACCOUNT_NAME", gmailAccount)
+        }
+    }
     runCatching { context.startActivity(intent) }
 }
 
@@ -191,13 +332,9 @@ fun fetchCallLogs(context: Context): List<CallItem> {
             CallLog.Calls.CONTENT_URI,
             arrayOf(CallLog.Calls.CACHED_NAME, CallLog.Calls.NUMBER, CallLog.Calls.TYPE, CallLog.Calls.DATE),
             null, null, "${CallLog.Calls.DATE} DESC"
-        )?.use { cursor ->
-            while (cursor.moveToNext() && list.size < 60) {
-                val name = cursor.getString(0) ?: ""
-                val num = cursor.getString(1) ?: ""
-                val type = cursor.getInt(2)
-                val date = cursor.getLong(3)
-                list.add(CallItem(name, num, type, fmt.format(Date(date))))
+        )?.use { c ->
+            while (c.moveToNext() && list.size < 60) {
+                list.add(CallItem(c.getString(0) ?: "", c.getString(1) ?: "", c.getInt(2), fmt.format(Date(c.getLong(3)))))
             }
         }
     }
@@ -212,12 +349,10 @@ fun fetchContacts(context: Context): List<ContactItem> {
             ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
             arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
             null, null, "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC"
-        )?.use { cursor ->
-            while (cursor.moveToNext()) {
-                val name = cursor.getString(0) ?: continue
-                val num = cursor.getString(1) ?: continue
-                val key = "$name|$num"
-                if (seen.add(key)) list.add(ContactItem(name, num))
+        )?.use { c ->
+            while (c.moveToNext()) {
+                val n = c.getString(0) ?: continue; val num = c.getString(1) ?: continue
+                if (seen.add("$n|$num")) list.add(ContactItem(n, num))
             }
         }
     }
