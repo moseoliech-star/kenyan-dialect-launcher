@@ -15,6 +15,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -23,7 +25,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -42,6 +43,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeDialectScreen() {
     val context = LocalContext.current
@@ -57,12 +59,11 @@ fun HomeDialectScreen() {
     var customWallpaper by remember { mutableStateOf(loadSavedWallpaper(context)) }
     var currentTime by remember { mutableStateOf("") }
     var currentDate by remember { mutableStateOf("") }
+    var editAppTarget by remember { mutableStateOf<InstalledAppInfo?>(null) }
     val activeTheme = launcherThemes[(if (themeIndex == 0) 0 else themeIndex - 1) % launcherThemes.size]
 
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
-        if (uri != null) {
-            customWallpaper = saveWallpaperFromUri(context, uri)
-        }
+        if (uri != null) customWallpaper = saveWallpaperFromUri(context, uri)
     }
 
     LaunchedEffect(activePack?.meta?.dialect_id) {
@@ -75,16 +76,31 @@ fun HomeDialectScreen() {
     }
 
     val allApps = remember(activePack?.meta?.dialect_id) { loadTranslatedApps(context, activePack?.meta?.dialect_id ?: "dholuo") }
-    val filteredApps = remember(searchQuery, allApps) {
-        if (searchQuery.isBlank()) allApps else allApps.filter { it.translatedName.contains(searchQuery, true) || it.originalName.contains(searchQuery, true) }
+    var pinnedPackages by remember(allApps) { mutableStateOf(loadPinnedPackages(context, allApps)) }
+
+    val pages = remember(searchQuery, allApps, pinnedPackages) {
+        if (searchQuery.isNotBlank()) {
+            val matches = allApps.filter { it.translatedName.contains(searchQuery, true) || it.originalName.contains(searchQuery, true) }
+            if (matches.isEmpty()) listOf(emptyList()) else matches.chunked(16)
+        } else {
+            val frontPage = pinnedPackages.mapNotNull { pkg -> allApps.find { it.packageName == pkg } }.take(16)
+            val frontSet = frontPage.map { it.packageName }.toSet()
+            val otherApps = allApps.filter { it.packageName !in frontSet }
+            val otherPages = if (otherApps.isEmpty()) emptyList() else otherApps.chunked(16)
+            listOf(frontPage) + otherPages
+        }
     }
+
+    val pagerState = rememberPagerState(pageCount = { pages.size.coerceAtLeast(1) })
 
     if (showPhoneScreen) {
         BackHandler { showPhoneScreen = false }
         DialectPhoneScreen(dialectId = activePack?.meta?.dialect_id ?: "dholuo") { showPhoneScreen = false }
         return
     }
-    BackHandler { }
+    BackHandler {
+        if (pagerState.currentPage > 0) scope.launch { pagerState.animateScrollToPage(0) }
+    }
 
     val bgModifier = when {
         customWallpaper != null -> Modifier.background(Color.Black.copy(alpha = 0.25f))
@@ -94,12 +110,7 @@ fun HomeDialectScreen() {
 
     Box(Modifier.fillMaxSize()) {
         if (customWallpaper != null) {
-            Image(
-                bitmap = customWallpaper!!,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
+            Image(bitmap = customWallpaper!!, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
         Box(Modifier.fillMaxSize().then(bgModifier).statusBarsPadding().navigationBarsPadding()) {
             Column(Modifier.fillMaxSize()) {
@@ -140,33 +151,73 @@ fun HomeDialectScreen() {
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
                 )
 
-                LazyVerticalGrid(columns = GridCells.Fixed(4), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 100.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-                    items(filteredApps, key = { it.packageName }) { app ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable {
-                            if (app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true)) showPhoneScreen = true
-                            else context.packageManager.getLaunchIntentForPackage(app.packageName)?.let { context.startActivity(it) }
-                        }.padding(vertical = 4.dp)) {
-                            if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(54.dp).clip(RoundedCornerShape(14.dp)))
-                            else Box(Modifier.size(54.dp).background(activeTheme.cardColor, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White) }
-                            Spacer(Modifier.height(6.dp))
-                            Text(app.translatedName, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, lineHeight = 14.sp)
+                HorizontalPager(state = pagerState, modifier = Modifier.weight(1f).fillMaxWidth()) { pageIndex ->
+                    val pageApps = pages.getOrElse(pageIndex) { emptyList() }
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(4),
+                        userScrollEnabled = false,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        items(pageApps, key = { it.packageName }) { app ->
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .combinedClickable(
+                                        onClick = {
+                                            if (app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true)) showPhoneScreen = true
+                                            else context.packageManager.getLaunchIntentForPackage(app.packageName)?.let { context.startActivity(it) }
+                                        },
+                                        onLongClick = { editAppTarget = app }
+                                    )
+                                    .padding(vertical = 4.dp)
+                            ) {
+                                if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(54.dp).clip(RoundedCornerShape(14.dp)))
+                                else Box(Modifier.size(54.dp).background(activeTheme.cardColor, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White) }
+                                Spacer(Modifier.height(6.dp))
+                                Text(app.translatedName, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, lineHeight = 14.sp)
+                            }
+                        }
+                    }
+                }
+
+                if (pages.size > 1) {
+                    Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        repeat(pages.size) { index ->
+                            val selected = pagerState.currentPage == index
+                            Box(
+                                Modifier
+                                    .padding(horizontal = 4.dp)
+                                    .size(if (selected) 10.dp else 7.dp)
+                                    .clip(CircleShape)
+                                    .background(if (selected) activeTheme.accent else Color.White.copy(alpha = 0.45f))
+                            )
                         }
                     }
                 }
             }
-
-            Surface(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), shape = RoundedCornerShape(24.dp), color = activeTheme.cardColor.copy(alpha = 0.90f)) {
-                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp, horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    DockButton(Icons.Default.Call, activePack?.launcher_tiles?.get("phone_calls") ?: "Goyo Simu", Color(0xFF66BB6A)) { showPhoneScreen = true }
-                    DockButton(Icons.Default.Message, activePack?.launcher_tiles?.get("messages_sms") ?: "Ote", Color(0xFF42A5F5)) { runCatching { context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MESSAGING)) } }
-                    DockButton(Icons.Default.Payments, "M-Pesa", Color(0xFF81C784)) {
-                        val simIntent = context.packageManager.getLaunchIntentForPackage("com.android.stk")
-                        if (simIntent != null) context.startActivity(simIntent) else showPhoneScreen = true
-                    }
-                    DockButton(Icons.Default.CameraAlt, activePack?.launcher_tiles?.get("camera") ?: "Picha", Color(0xFFFFB74D)) { runCatching { context.startActivity(Intent("android.media.action.IMAGE_CAPTURE")) } }
-                }
-            }
         }
+    }
+
+    editAppTarget?.let { target ->
+        val isPinned = target.packageName in pinnedPackages
+        AlertDialog(
+            onDismissRequest = { editAppTarget = null },
+            title = { Text(target.translatedName) },
+            text = { Text(if (isPinned) "Remove this app from your Front Page (Page 1)?" else "Add this app to your Front Page (Page 1)?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    val updated = if (isPinned) pinnedPackages - target.packageName else (pinnedPackages + target.packageName).distinct().take(16)
+                    pinnedPackages = updated
+                    savePinnedPackages(context, updated)
+                    editAppTarget = null
+                }) { Text(if (isPinned) "Remove from Front Page" else "Add to Front Page") }
+            },
+            dismissButton = { TextButton(onClick = { editAppTarget = null }) { Text("Cancel") } }
+        )
     }
 
     if (showSetupDialog) {
@@ -197,13 +248,18 @@ fun HomeDialectScreen() {
     }
 }
 
-@Composable
-fun DockButton(icon: ImageVector, label: String, tint: Color, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 4.dp)) {
-        Icon(icon, label, tint = tint, modifier = Modifier.size(26.dp))
-        Spacer(Modifier.height(4.dp))
-        Text(label, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
+fun loadPinnedPackages(context: Context, allApps: List<InstalledAppInfo>): List<String> {
+    val prefs = context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE)
+    val saved = prefs.getString("front_page_pkgs", null)
+    if (saved != null) return saved.split(",").filter { it.isNotBlank() }
+    val priorityKeys = listOf("phone", "dialer", "messages", "messaging", "sim toolkit", "camera", "whatsapp", "contacts")
+    val defaults = priorityKeys.mapNotNull { key -> allApps.find { it.originalName.equals(key, true) }?.packageName }.distinct()
+    return (defaults + allApps.map { it.packageName }).distinct().take(8)
+}
+
+fun savePinnedPackages(context: Context, pkgs: List<String>) {
+    context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE)
+        .edit().putString("front_page_pkgs", pkgs.joinToString(",")).apply()
 }
 
 fun saveWallpaperFromUri(context: Context, uri: Uri): ImageBitmap? {
