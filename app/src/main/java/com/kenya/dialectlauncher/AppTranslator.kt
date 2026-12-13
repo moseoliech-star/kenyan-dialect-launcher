@@ -53,7 +53,6 @@ fun loadTranslatedApps(context: Context, dialectId: String): List<InstalledAppIn
         .distinctBy { it.packageName }
         .sortedBy { it.translatedName.lowercase() }
 }
-
 fun translateAppLabel(originalName: String, dialectId: String): String {
     val key = originalName.trim().lowercase()
     val luoMap = mapOf(
@@ -67,7 +66,8 @@ fun translateAppLabel(originalName: String, dialectId: String): String {
         "files" to "Fael", "my files" to "Faelga", "file manager" to "Fael",
         "music" to "Thum", "fm radio" to "Redio", "radio" to "Redio",
         "browser" to "Intanet", "chrome" to "Intanet",
-        "maps" to "Ramani", "play store" to "Duka mar Apps",
+        "maps" to "Ramani", "google maps" to "Ramani",
+        "play store" to "Duka mar Apps",
         "notes" to "Ndiko", "recorder" to "Mako Dwol",
         "weather" to "Koth gi Chieng'", "sim toolkit" to "M-Pesa / SIM"
     )
@@ -82,7 +82,8 @@ fun translateAppLabel(originalName: String, dialectId: String): String {
         "files" to "Mabuku", "my files" to "Mabuku Makwa", "file manager" to "Mabuku",
         "music" to "Nyĩmbo", "fm radio" to "Redio", "radio" to "Redio",
         "browser" to "Intaneti", "chrome" to "Intaneti",
-        "maps" to "Ramani", "play store" to "Ndũka ya Apps",
+        "maps" to "Mũcoro wa Njĩra", "google maps" to "Mũcoro wa Njĩra",
+        "play store" to "Ndũka ya Apps",
         "notes" to "Mandĩko", "recorder" to "Kũnyita Mũgambo",
         "weather" to "Rĩera", "sim toolkit" to "M-Pesa / SIM"
     )
