@@ -67,6 +67,7 @@ fun translateAppLabel(originalName: String, dialectId: String): String {
         "music" to "Thum", "fm radio" to "Redio", "radio" to "Redio",
         "browser" to "Intanet", "chrome" to "Intanet",
         "maps" to "Ramani", "google maps" to "Ramani",
+        "compass" to "Ranyisi mar Yore",
         "play store" to "Duka mar Apps",
         "notes" to "Ndiko", "recorder" to "Mako Dwol",
         "weather" to "Koth gi Chieng'", "sim toolkit" to "M-Pesa / SIM"
@@ -83,6 +84,7 @@ fun translateAppLabel(originalName: String, dialectId: String): String {
         "music" to "Nyĩmbo", "fm radio" to "Redio", "radio" to "Redio",
         "browser" to "Intaneti", "chrome" to "Intaneti",
         "maps" to "Mũcoro wa Njĩra", "google maps" to "Mũcoro wa Njĩra",
+        "compass" to "Kĩonereria kĩa Njĩra",
         "play store" to "Ndũka ya Apps",
         "notes" to "Mandĩko", "recorder" to "Kũnyita Mũgambo",
         "weather" to "Rĩera", "sim toolkit" to "M-Pesa / SIM"
