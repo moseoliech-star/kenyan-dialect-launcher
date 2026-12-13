@@ -157,7 +157,6 @@ fun HomeDialectScreen() {
                     colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedContainerColor = Color.Black.copy(alpha = 0.35f), unfocusedContainerColor = Color.Black.copy(alpha = 0.28f), focusedBorderColor = activeTheme.accent, unfocusedBorderColor = Color.White.copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
                 )
-
                 HorizontalPager(
                     state = pagerState,
                     userScrollEnabled = draggingPkg == null,
@@ -181,14 +180,8 @@ fun HomeDialectScreen() {
                             val dragMod = if (isFrontPage) {
                                 Modifier.pointerInput(app.packageName, pageApps.size) {
                                     detectDragGesturesAfterLongPress(
-                                        onDragStart = {
-                                            draggingPkg = app.packageName
-                                            dragOffset = Offset.Zero
-                                        },
-                                        onDrag = { change, amount ->
-                                            change.consume()
-                                            dragOffset += amount
-                                        },
+                                        onDragStart = { draggingPkg = app.packageName; dragOffset = Offset.Zero },
+                                        onDrag = { change, amount -> change.consume(); dragOffset += amount },
                                         onDragEnd = {
                                             val colShift = (dragOffset.x / cellW).roundToInt()
                                             val rowShift = (dragOffset.y / cellH).roundToInt()
@@ -200,13 +193,9 @@ fun HomeDialectScreen() {
                                                 pinnedPackages = list
                                                 savePinnedPackages(context, list)
                                             }
-                                            draggingPkg = null
-                                            dragOffset = Offset.Zero
+                                            draggingPkg = null; dragOffset = Offset.Zero
                                         },
-                                        onDragCancel = {
-                                            draggingPkg = null
-                                            dragOffset = Offset.Zero
-                                        }
+                                        onDragCancel = { draggingPkg = null; dragOffset = Offset.Zero }
                                     )
                                 }
                             } else {
@@ -223,33 +212,23 @@ fun HomeDialectScreen() {
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
                                     .zIndex(if (isDragging) 10f else 0f)
-                                    .graphicsLayer {
-                                        if (isDragging) {
-                                            translationX = dragOffset.x
-                                            translationY = dragOffset.y
-                                            scaleX = 1.15f
-                                            scaleY = 1.15f
-                                        }
-                                    }
+                                    .graphicsLayer { if (isDragging) { translationX = dragOffset.x; translationY = dragOffset.y; scaleX = 1.15f; scaleY = 1.15f } }
                                     .clip(RoundedCornerShape(12.dp))
-                                    .then(
-                                        if (isFrontPage) Modifier.clickable {
-                                            if (app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true)) showPhoneScreen = true
-                                            else context.packageManager.getLaunchIntentForPackage(app.packageName)?.let { context.startActivity(it) }
-                                        } else Modifier
-                                    )
+                                    .then(if (isFrontPage) Modifier.clickable {
+                                        if (app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true)) showPhoneScreen = true
+                                        else context.packageManager.getLaunchIntentForPackage(app.packageName)?.let { context.startActivity(it) }
+                                    } else Modifier)
                                     .then(dragMod)
                                     .padding(vertical = 4.dp)
                             ) {
                                 if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(54.dp).clip(RoundedCornerShape(14.dp)))
                                 else Box(Modifier.size(54.dp).background(activeTheme.cardColor, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White) }
                                 Spacer(Modifier.height(6.dp))
-Text(app.translatedName, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, lineHeight = 14.sp)
-}
-}
-}
-}
- ```kotlin
+                                Text(app.translatedName, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, lineHeight = 14.sp)
+                            }
+                        }
+                    }
+                }
                 if (pages.size > 1) {
                     Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                         repeat(pages.size) { index ->
@@ -343,4 +322,4 @@ fun loadSavedWallpaper(context: Context): ImageBitmap? {
         val file = File(context.filesDir, "custom_wallpaper.jpg")
         if (file.exists()) BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() else null
     }.getOrNull()
-}               
+}
