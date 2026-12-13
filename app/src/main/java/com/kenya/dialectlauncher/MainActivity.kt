@@ -40,16 +40,24 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.roundToInt
-
 class MainActivity : ComponentActivity() {
+    private var homeTrigger by mutableIntStateOf(0)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MaterialTheme { HomeDialectScreen() } }
+        setContent { MaterialTheme { HomeDialectScreen(homeTrigger = homeTrigger) } }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        homeTrigger++
     }
 }
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HomeDialectScreen() {
+fun HomeDialectScreen(homeTrigger: Int = 0) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -72,7 +80,6 @@ fun HomeDialectScreen() {
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) customWallpaper = saveWallpaperFromUri(context, uri)
     }
-
     LaunchedEffect(activePack?.meta?.dialect_id) {
         while (true) {
             val now = Date()
@@ -99,6 +106,15 @@ fun HomeDialectScreen() {
     }
 
     val pagerState = rememberPagerState(pageCount = { pages.size.coerceAtLeast(1) })
+
+    LaunchedEffect(homeTrigger) {
+        if (homeTrigger > 0) {
+            showPhoneScreen = false
+            showSetupDialog = false
+            searchQuery = ""
+            pagerState.animateScrollToPage(0)
+        }
+    }
 
     if (showPhoneScreen) {
         BackHandler { showPhoneScreen = false }
