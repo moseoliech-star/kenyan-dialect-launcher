@@ -76,7 +76,13 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                                 headlineContent = { Text(c.name.ifBlank { c.number }, color = if (missed) Color(0xFFD32F2F) else Color.Black, fontWeight = FontWeight.SemiBold) },
                                 supportingContent = { Text(if (missed) (if (isKikuyu) "Thimũ ĩtahũrĩtwo • ${c.time}" else "Simu ma ok imako • ${c.time}") else "${c.number} • ${c.time}") },
                                 leadingContent = { Icon(if (missed) Icons.Default.CallMissed else Icons.Default.Call, null, tint = if (missed) Color(0xFFD32F2F) else Color(0xFF2E7D32)) },
-                                trailingContent = { IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, null, tint = Color(0xFF1B5E20)) } },
+                                trailingContent = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(onClick = { openSms(context, c.number) }) { Icon(Icons.Default.Message, "SMS", tint = Color(0xFF1976D2)) }
+                                        IconButton(onClick = { openWhatsApp(context, c.number) }) { Icon(Icons.Default.Chat, "WhatsApp", tint = Color(0xFF25D366)) }
+                                        IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, "Call", tint = Color(0xFF1B5E20)) }
+                                    }
+                                },
                                 modifier = Modifier.clickable { placeCall(context, c.number) }
                             )
                             HorizontalDivider()
@@ -97,7 +103,13 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                                 headlineContent = { Text(c.name, fontWeight = FontWeight.SemiBold) },
                                 supportingContent = { Text(c.number) },
                                 leadingContent = { Box(Modifier.size(40.dp).background(Color(0xFF1B5E20), CircleShape), contentAlignment = Alignment.Center) { Text(c.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold) } },
-                                trailingContent = { IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, null, tint = Color(0xFF1B5E20)) } },
+                                trailingContent = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(onClick = { openSms(context, c.number) }) { Icon(Icons.Default.Message, "SMS", tint = Color(0xFF1976D2)) }
+                                        IconButton(onClick = { openWhatsApp(context, c.number) }) { Icon(Icons.Default.Chat, "WhatsApp", tint = Color(0xFF25D366)) }
+                                        IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, "Call", tint = Color(0xFF1B5E20)) }
+                                    }
+                                },
                                 modifier = Modifier.clickable { placeCall(context, c.number) }
                             )
                             HorizontalDivider()
@@ -134,9 +146,13 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Button(onClick = { if (dial.isNotBlank()) placeCall(context, dial) }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)), shape = RoundedCornerShape(24.dp), modifier = Modifier.height(54.dp).width(160.dp)) {
-                            Icon(Icons.Default.Call, null); Spacer(Modifier.width(8.dp)); Text(if (isKikuyu) "Hũũra Thimũ" else "Goyo Simu", fontSize = 16.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (dial.isNotEmpty()) {
+                            IconButton(onClick = { openSms(context, dial) }) { Icon(Icons.Default.Message, "SMS", tint = Color(0xFF1976D2)) }
+                            IconButton(onClick = { openWhatsApp(context, dial) }) { Icon(Icons.Default.Chat, "WhatsApp", tint = Color(0xFF25D366)) }
+                        }
+                        Button(onClick = { if (dial.isNotBlank()) placeCall(context, dial) }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)), shape = RoundedCornerShape(24.dp), modifier = Modifier.height(54.dp).width(150.dp)) {
+                            Icon(Icons.Default.Call, null); Spacer(Modifier.width(6.dp)); Text(if (isKikuyu) "Hũũra Thimũ" else "Goyo Simu", fontSize = 15.sp)
                         }
                         if (dial.isNotEmpty()) IconButton(onClick = { dial = dial.dropLast(1) }) { Icon(Icons.Default.Backspace, null) }
                     }
@@ -150,6 +166,21 @@ fun placeCall(context: Context, number: String) {
     val canCall = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
     val action = if (canCall) Intent.ACTION_CALL else Intent.ACTION_DIAL
     runCatching { context.startActivity(Intent(action, Uri.parse("tel:${Uri.encode(number)}"))) }
+}
+
+fun openSms(context: Context, number: String) {
+    runCatching { context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${Uri.encode(number)}"))) }
+}
+
+fun openWhatsApp(context: Context, number: String) {
+    val digits = number.filter { it.isDigit() }
+    val intl = when {
+        digits.startsWith("0") && digits.length == 10 -> "254${digits.drop(1)}"
+        digits.startsWith("7") || digits.startsWith("1") -> "254$digits"
+        else -> digits
+    }
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://whatsapp.com"))
+    runCatching { context.startActivity(intent) }
 }
 
 fun fetchCallLogs(context: Context): List<CallItem> {
