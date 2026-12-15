@@ -98,13 +98,11 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         loadTranslatedApps(context, activePack?.meta?.dialect_id ?: "dholuo")
     }
     var pinnedPackages by remember(allApps) { mutableStateOf(loadPinnedPackages(context, allApps)) }
-    val frontPages = remember(allApps, pinnedPackages) {
-        val pinned = pinnedPackages.mapNotNull { pkg -> allApps.find { it.packageName == pkg } }
-        val pinnedSet = pinned.map { it.packageName }.toSet()
-        val firstScreen = if (pinned.isEmpty()) emptyList() else pinned.take(4)
-        val extraPinned = if (pinned.size > 4) pinned.drop(4) else emptyList()
-        val rest = extraPinned + allApps.filter { it.packageName !in pinnedSet }
-        listOf(firstScreen) + rest.chunked(16)
+    val pinnedApps = remember(allApps, pinnedPackages) {
+        pinnedPackages.mapNotNull { pkg -> allApps.find { it.packageName == pkg } }
+    }
+    val pinnedPages = remember(pinnedApps) {
+        if (pinnedApps.isEmpty()) listOf(emptyList()) else pinnedApps.chunked(16)
     }
     val drawerApps = remember(searchQuery, allApps) {
         if (searchQuery.isBlank()) allApps
@@ -113,7 +111,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         }
     }
     val verticalPager = rememberPagerState(initialPage = 0, pageCount = { 2 })
-    val horizontalPager = rememberPagerState(initialPage = 0, pageCount = { frontPages.size.coerceAtLeast(1) })
+    val horizontalPager = rememberPagerState(initialPage = 0, pageCount = { pinnedPages.size.coerceAtLeast(1) })
 
     LaunchedEffect(homeTrigger) {
         if (homeTrigger > 0) {
@@ -151,7 +149,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         Box(Modifier.fillMaxSize().then(bgModifier).statusBarsPadding().navigationBarsPadding()) {
             Column(Modifier.fillMaxSize()) {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -163,10 +161,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                         IconButton(
                             onClick = {
                                 editFrontPage = !editFrontPage
-                                scope.launch {
-                                    verticalPager.animateScrollToPage(0)
-                                    horizontalPager.animateScrollToPage(0)
-                                }
+                                scope.launch { verticalPager.animateScrollToPage(0) }
                             },
                             modifier = Modifier.background(if (editFrontPage) Color(0xFFD32F2F) else activeTheme.cardColor.copy(alpha = 0.85f), CircleShape).size(36.dp)
                         ) { Icon(if (editFrontPage) Icons.Default.Check else Icons.Default.Edit, "Edit", tint = Color.White, modifier = Modifier.size(18.dp)) }
@@ -200,33 +195,47 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                 ) { vPage ->
                     if (vPage == 0) {
                         Column(Modifier.fillMaxSize()) {
+                            Surface(
+                                onClick = { openGoogleSearch(context) },
+                                shape = CircleShape,
+                                color = Color.White.copy(alpha = 0.92f),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).height(46.dp)
+                            ) {
+                                Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(Icons.Default.Search, "Google", tint = Color(0xFF4285F4))
+                                    Spacer(Modifier.width(10.dp))
+                                    Text("Google", color = Color.DarkGray, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                                }
+                            }
                             HorizontalPager(
                                 state = horizontalPager,
                                 userScrollEnabled = draggingPkg == null && !editFrontPage,
                                 modifier = Modifier.weight(1f).fillMaxWidth()
                             ) { hPage ->
-                                val pageApps = frontPages.getOrElse(hPage) { emptyList() }
-                                val isPinnedHome = hPage == 0
+                                val pageApps = pinnedPages.getOrElse(hPage) { emptyList() }
+                                val pageOffset = hPage * 16
                                 LazyVerticalGrid(
                                     columns = GridCells.Fixed(4),
                                     userScrollEnabled = false,
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                     verticalArrangement = Arrangement.spacedBy(16.dp),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.fillMaxSize()
                                 ) {
                                     itemsIndexed(pageApps, key = { _, app -> app.packageName }) { idx, app ->
-                                        val isDragging = isPinnedHome && draggingPkg == app.packageName
-                                        val dragMod = if (isPinnedHome && !editFrontPage) {
-                                            Modifier.pointerInput(app.packageName, pageApps.size) {
+                                        val globalIdx = pageOffset + idx
+                                        val isDragging = draggingPkg == app.packageName
+                                        val dragMod = if (!editFrontPage) {
+                                            Modifier.pointerInput(app.packageName, globalIdx, pinnedPackages.size) {
                                                 detectDragGesturesAfterLongPress(
                                                     onDragStart = { draggingPkg = app.packageName; dragOffset = Offset.Zero },
                                                     onDrag = { change, amount -> change.consume(); dragOffset += amount },
                                                     onDragEnd = {
                                                         val list = pinnedPackages.toMutableList()
-                                                        val target = (idx + (dragOffset.y / cellH).roundToInt() * 4 + (dragOffset.x / cellW).roundToInt()).coerceIn(0, pageApps.lastIndex)
-                                                        if (target != idx && idx < list.size && target < list.size) {
-                                                            val item = list.removeAt(idx); list.add(target, item)
+                                                        val shift = (dragOffset.y / cellH).roundToInt() * 4 + (dragOffset.x / cellW).roundToInt()
+                                                        val target = (globalIdx + shift).coerceIn(0, list.lastIndex)
+                                                        if (target != globalIdx && globalIdx in list.indices) {
+                                                            val item = list.removeAt(globalIdx); list.add(target, item)
                                                             pinnedPackages = list; savePinnedPackages(context, list)
                                                         }
                                                         draggingPkg = null; dragOffset = Offset.Zero
@@ -248,7 +257,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                 }
                                                 .clip(RoundedCornerShape(12.dp))
                                                 .clickable {
-                                                    if (isPinnedHome && editFrontPage) {
+                                                    if (editFrontPage) {
                                                         val updated = pinnedPackages.filterNot { it == app.packageName }
                                                         pinnedPackages = updated; savePinnedPackages(context, updated)
                                                     } else openLauncherApp(context, app) { showPhoneScreen = true }
@@ -259,7 +268,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                             Box(contentAlignment = Alignment.TopEnd) {
                                                 if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(54.dp).clip(RoundedCornerShape(14.dp)))
                                                 else Box(Modifier.size(54.dp).background(activeTheme.cardColor, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White) }
-                                                if (isPinnedHome && editFrontPage) {
+                                                if (editFrontPage) {
                                                     Box(
                                                         Modifier.size(24.dp).background(Color(0xFFD32F2F), CircleShape).clickable {
                                                             val updated = pinnedPackages.filterNot { it == app.packageName }
@@ -331,7 +340,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             text = { Text(if (pinned) "Remove from Front Page?" else "Add to Front Page?") },
             confirmButton = {
                 TextButton(onClick = {
-                    val updated = if (pinned) pinnedPackages.filterNot { it == target.packageName } else (pinnedPackages + target.packageName).distinct().take(16)
+                    val updated = if (pinned) pinnedPackages.filterNot { it == target.packageName } else (pinnedPackages + target.packageName).distinct()
                     pinnedPackages = updated; savePinnedPackages(context, updated); pinDialogApp = null
                 }) { Text(if (pinned) "Remove" else "Add") }
             },
@@ -357,6 +366,13 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             },
             confirmButton = { TextButton(onClick = { showSetupDialog = false }) { Text("OK") } }
         )
+    }
+}
+
+fun openGoogleSearch(context: Context) {
+    val googleApp = Intent(Intent.ACTION_WEB_SEARCH).setPackage("com.google.android.googlequicksearchbox")
+    if (runCatching { context.startActivity(googleApp) }.isFailure) {
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://" + "www." + "google.com"))) }
     }
 }
 
