@@ -140,7 +140,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         else -> Modifier.background(Brush.verticalGradient(activeTheme.colors))
     }
     val cellW = with(density) { 86.dp.toPx() }
-    val cellH = with(density) { 104.dp.toPx() }
+    val cellH = with(density) { 112.dp.toPx() }
 
     Box(Modifier.fillMaxSize()) {
         if (customWallpaper != null) {
@@ -217,9 +217,9 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                 LazyVerticalGrid(
                                     columns = GridCells.Fixed(4),
                                     userScrollEnabled = false,
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                                     verticalArrangement = Arrangement.spacedBy(16.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     modifier = Modifier.fillMaxSize()
                                 ) {
                                     itemsIndexed(pageApps, key = { _, app -> app.packageName }) { idx, app ->
@@ -266,8 +266,8 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                 .padding(vertical = 4.dp)
                                         ) {
                                             Box(contentAlignment = Alignment.TopEnd) {
-                                                if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(54.dp).clip(RoundedCornerShape(14.dp)))
-                                                else Box(Modifier.size(54.dp).background(activeTheme.cardColor, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White) }
+                                                if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
+                                                else Box(Modifier.size(64.dp).background(activeTheme.cardColor, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
                                                 if (editFrontPage) {
                                                     Box(
                                                         Modifier.size(24.dp).background(Color(0xFFD32F2F), CircleShape).clickable {
@@ -279,7 +279,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                 }
                                             }
                                             Spacer(Modifier.height(6.dp))
-                                            Text(app.translatedName, color = Color.White, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                                            Text(app.translatedName, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                         }
                                     }
                                 }
@@ -309,7 +309,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                 colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedContainerColor = Color.Black.copy(alpha = 0.35f), unfocusedContainerColor = Color.Black.copy(alpha = 0.28f)),
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
                             )
-                            LazyVerticalGrid(columns = GridCells.Fixed(4), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+                            LazyVerticalGrid(columns = GridCells.Fixed(4), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
                                 items(drawerApps, key = { it.packageName }) { app ->
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -318,10 +318,10 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                             onLongClick = { pinDialogApp = app }
                                         ).padding(vertical = 4.dp)
                                     ) {
-                                        if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(54.dp).clip(RoundedCornerShape(14.dp)))
-                                        else Box(Modifier.size(54.dp).background(activeTheme.cardColor, RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White) }
+                                        if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
+                                        else Box(Modifier.size(64.dp).background(activeTheme.cardColor, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
                                         Spacer(Modifier.height(6.dp))
-                                        Text(app.translatedName, color = Color.White, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                                        Text(app.translatedName, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                     }
                                 }
                             }
