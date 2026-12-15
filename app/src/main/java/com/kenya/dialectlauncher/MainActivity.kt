@@ -31,9 +31,11 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.*
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -61,7 +63,6 @@ class MainActivity : ComponentActivity() {
 fun HomeDialectScreen(homeTrigger: Int = 0) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val density = LocalDensity.current
     val dialects = remember { DialectRepository.loadAllDialects(context) }
     val savedId by DialectRepository.getSelectedDialectId(context).collectAsState(initial = null)
     val activePack = dialects.find { it.meta.dialect_id == savedId } ?: dialects.firstOrNull()
@@ -78,7 +79,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     var currentTime by remember { mutableStateOf("") }
     var currentDate by remember { mutableStateOf("") }
     var pinDialogApp by remember { mutableStateOf<InstalledAppInfo?>(null) }
-    var draggingPkg by remember { mutableStateOf<String?>(null) }
+    var draggingSlot by remember { mutableIntStateOf(-1) }
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
     val activeTheme = launcherThemes[(if (themeIndex == 0) 0 else themeIndex - 1) % launcherThemes.size]
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
@@ -97,14 +98,8 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     val allApps = remember(activePack?.meta?.dialect_id) {
         loadTranslatedApps(context, activePack?.meta?.dialect_id ?: "dholuo")
     }
-    var pinnedPackages by remember(allApps) { mutableStateOf(loadPinnedPackages(context, allApps)) }
-    val pinnedApps = remember(allApps, pinnedPackages) {
-        pinnedPackages.mapNotNull { pkg -> allApps.find { it.packageName == pkg } }
-    }
-    val pinnedPages = remember(pinnedApps) {
-        val base = if (pinnedApps.isEmpty()) listOf(emptyList()) else pinnedApps.chunked(16)
-        if (base.size == 1) base + listOf(emptyList()) else base
-    }
+    var homeSlots by remember(allApps) { mutableStateOf(loadHomeSlots(context, allApps)) }
+    val totalHPages = remember(homeSlots) { (homeSlots.size / 16).coerceAtLeast(2) }
     val drawerApps = remember(searchQuery, allApps) {
         if (searchQuery.isBlank()) allApps
         else allApps.filter {
@@ -112,7 +107,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         }
     }
     val verticalPager = rememberPagerState(initialPage = 0, pageCount = { 2 })
-    val horizontalPager = rememberPagerState(initialPage = 0, pageCount = { pinnedPages.size })
+    val horizontalPager = rememberPagerState(initialPage = 0, pageCount = { totalHPages })
 
     LaunchedEffect(homeTrigger) {
         if (homeTrigger > 0) {
@@ -189,104 +184,118 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                 }
                 VerticalPager(
                     state = verticalPager,
-                    userScrollEnabled = draggingPkg == null,
+                    userScrollEnabled = draggingSlot == -1,
                     modifier = Modifier.weight(1f).fillMaxWidth()
                 ) { vPage ->
                     if (vPage == 0) {
                         Column(Modifier.fillMaxSize()) {
                             Surface(
-                                onClick = { openGoogleSearch(context) },
+                                onClick = { openGoogleSearch(context, voice = false) },
                                 shape = CircleShape,
-                                color = Color.White.copy(alpha = 0.92f),
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).height(46.dp)
+                                color = Color.White.copy(alpha = 0.95f),
+                                shadowElevation = 4.dp,
+                                border = BorderStroke(1.dp, Color.White),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).height(50.dp)
                             ) {
-                                Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Default.Search, "Google", tint = Color(0xFF4285F4))
-                                    Spacer(Modifier.width(10.dp))
-                                    Text("Google", color = Color.DarkGray, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                                Row(Modifier.padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            buildAnnotatedString {
+                                                withStyle(SpanStyle(color = Color(0xFF4285F4), fontWeight = FontWeight.Bold)) { append("G") }
+                                                withStyle(SpanStyle(color = Color(0xFFEA4335), fontWeight = FontWeight.Bold)) { append("o") }
+                                                withStyle(SpanStyle(color = Color(0xFFFBBC05), fontWeight = FontWeight.Bold)) { append("o") }
+                                                withStyle(SpanStyle(color = Color(0xFF4285F4), fontWeight = FontWeight.Bold)) { append("g") }
+                                                withStyle(SpanStyle(color = Color(0xFF34A853), fontWeight = FontWeight.Bold)) { append("l") }
+                                                withStyle(SpanStyle(color = Color(0xFFEA4335), fontWeight = FontWeight.Bold)) { append("e") }
+                                            },
+                                            fontSize = 19.sp
+                                        )
+                                        Spacer(Modifier.width(12.dp))
+                                        Text(if (isKikuyu) "Caria..." else "Many...", color = Color.Gray, fontSize = 14.sp)
+                                    }
+                                    IconButton(onClick = { openGoogleSearch(context, voice = true) }) {
+                                        Icon(Icons.Default.Mic, "Voice Search", tint = Color(0xFF4285F4), modifier = Modifier.size(22.dp))
+                                    }
                                 }
                             }
                             HorizontalPager(
                                 state = horizontalPager,
-                                userScrollEnabled = draggingPkg == null,
+                                userScrollEnabled = draggingSlot == -1,
                                 modifier = Modifier.weight(1f).fillMaxWidth()
                             ) { hPage ->
-                                val pageApps = pinnedPages.getOrElse(hPage) { emptyList() }
-                                val pageOffset = hPage * 16
+                                val baseSlot = hPage * 16
                                 BoxWithConstraints(Modifier.fillMaxSize()) {
-                                    val colW = constraints.maxWidth / 4f
-                                    val rowH = with(density) { 116.dp.toPx() }
-                                    LazyVerticalGrid(
-                                        columns = GridCells.Fixed(4),
-                                        userScrollEnabled = false,
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                        modifier = Modifier.fillMaxSize()
-                                    ) {
-                                        itemsIndexed(pageApps, key = { _, app -> app.packageName }) { idx, app ->
-                                            val currentGlobalIdx by rememberUpdatedState(pageOffset + idx)
-                                            val currentPinned by rememberUpdatedState(pinnedPackages)
-                                            val isDragging = draggingPkg == app.packageName
-                                            val dragMod = if (!editFrontPage) {
-                                                Modifier.pointerInput(app.packageName) {
-                                                    detectDragGesturesAfterLongPress(
-                                                        onDragStart = { draggingPkg = app.packageName; dragOffset = Offset.Zero },
-                                                        onDrag = { change, amount -> change.consume(); dragOffset += amount },
-                                                        onDragEnd = {
-                                                            val list = currentPinned.toMutableList()
-                                                            val from = currentGlobalIdx
-                                                            val colShift = (dragOffset.x / colW).roundToInt()
-                                                            val rowShift = (dragOffset.y / rowH).roundToInt()
-                                                            val target = (from + rowShift * 4 + colShift).coerceIn(0, list.lastIndex)
-                                                            if (target != from && from in list.indices) {
-                                                                val item = list.removeAt(from)
-                                                                list.add(target, item)
-                                                                pinnedPackages = list
-                                                                savePinnedPackages(context, list)
+                                    val colW = (constraints.maxWidth / 4f).coerceAtLeast(1f)
+                                    val rowH = (constraints.maxHeight / 4f).coerceAtLeast(1f)
+                                    Column(Modifier.fillMaxSize().padding(horizontal = 10.dp, vertical = 6.dp), verticalArrangement = Arrangement.SpaceEvenly) {
+                                        for (r in 0..3) {
+                                            Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                                                for (c in 0..3) {
+                                                    val slotIdx = baseSlot + r * 4 + c
+                                                    val pkg = homeSlots.getOrElse(slotIdx) { "" }
+                                                    val app = if (pkg.isNotEmpty()) allApps.find { it.packageName == pkg } else null
+                                                    val isDragging = draggingSlot == slotIdx
+                                                    val currentSlots by rememberUpdatedState(homeSlots)
+                                                    Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                                                        if (app != null) {
+                                                            Column(
+                                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                                modifier = Modifier
+                                                                    .zIndex(if (isDragging) 10f else 0f)
+                                                                    .graphicsLayer {
+                                                                        if (isDragging) {
+                                                                            translationX = dragOffset.x; translationY = dragOffset.y
+                                                                            scaleX = 1.15f; scaleY = 1.15f
+                                                                        }
+                                                                    }
+                                                                    .clip(RoundedCornerShape(12.dp))
+                                                                    .clickable {
+                                                                        if (editFrontPage) {
+                                                                            val updated = currentSlots.toMutableList().apply { this[slotIdx] = "" }
+                                                                            homeSlots = updated; saveHomeSlots(context, updated)
+                                                                        } else openLauncherApp(context, app) { showPhoneScreen = true }
+                                                                    }
+                                                                    .pointerInput(slotIdx) {
+                                                                        detectDragGesturesAfterLongPress(
+                                                                            onDragStart = { draggingSlot = slotIdx; dragOffset = Offset.Zero },
+                                                                            onDrag = { change, amount -> change.consume(); dragOffset += amount },
+                                                                            onDragEnd = {
+                                                                                val targetCol = (c + (dragOffset.x / colW).roundToInt()).coerceIn(0, 3)
+                                                                                val targetRow = (r + (dragOffset.y / rowH).roundToInt()).coerceIn(0, 3)
+                                                                                val targetSlot = baseSlot + targetRow * 4 + targetCol
+                                                                                if (targetSlot != slotIdx && targetSlot in currentSlots.indices) {
+                                                                                    val updated = currentSlots.toMutableList()
+                                                                                    val moved = updated[slotIdx]
+                                                                                    updated[slotIdx] = updated[targetSlot]
+                                                                                    updated[targetSlot] = moved
+                                                                                    homeSlots = updated; saveHomeSlots(context, updated)
+                                                                                }
+                                                                                draggingSlot = -1; dragOffset = Offset.Zero
+                                                                            },
+                                                                            onDragCancel = { draggingSlot = -1; dragOffset = Offset.Zero }
+                                                                        )
+                                                                    }
+                                                                    .padding(vertical = 2.dp)
+                                                            ) {
+                                                                Box(contentAlignment = Alignment.TopEnd) {
+                                                                    if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
+                                                                    else Box(Modifier.size(64.dp).background(activeTheme.cardColor, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
+                                                                    if (editFrontPage) {
+                                                                        Box(
+                                                                            Modifier.size(24.dp).background(Color(0xFFD32F2F), CircleShape).clickable {
+                                                                                val updated = currentSlots.toMutableList().apply { this[slotIdx] = "" }
+                                                                                homeSlots = updated; saveHomeSlots(context, updated)
+                                                                            },
+                                                                            contentAlignment = Alignment.Center
+                                                                        ) { Icon(Icons.Default.Close, "Remove", tint = Color.White, modifier = Modifier.size(15.dp)) }
+                                                                    }
+                                                                }
+                                                                Spacer(Modifier.height(4.dp))
+                                                                Text(app.translatedName, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                                             }
-                                                            draggingPkg = null; dragOffset = Offset.Zero
-                                                        },
-                                                        onDragCancel = { draggingPkg = null; dragOffset = Offset.Zero }
-                                                    )
-                                                }
-                                            } else Modifier
-
-                                            Column(
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                modifier = Modifier
-                                                    .zIndex(if (isDragging) 10f else 0f)
-                                                    .graphicsLayer {
-                                                        if (isDragging) {
-                                                            translationX = dragOffset.x; translationY = dragOffset.y
-                                                            scaleX = 1.15f; scaleY = 1.15f
                                                         }
                                                     }
-                                                    .clip(RoundedCornerShape(12.dp))
-                                                    .clickable {
-                                                        if (editFrontPage) {
-                                                            val updated = pinnedPackages.filterNot { it == app.packageName }
-                                                            pinnedPackages = updated; savePinnedPackages(context, updated)
-                                                        } else openLauncherApp(context, app) { showPhoneScreen = true }
-                                                    }
-                                                    .then(dragMod)
-                                                    .padding(vertical = 4.dp)
-                                            ) {
-                                                Box(contentAlignment = Alignment.TopEnd) {
-                                                    if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
-                                                    else Box(Modifier.size(64.dp).background(activeTheme.cardColor, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
-                                                    if (editFrontPage) {
-                                                        Box(
-                                                            Modifier.size(24.dp).background(Color(0xFFD32F2F), CircleShape).clickable {
-                                                                val updated = pinnedPackages.filterNot { it == app.packageName }
-                                                                pinnedPackages = updated; savePinnedPackages(context, updated)
-                                                            },
-                                                            contentAlignment = Alignment.Center
-                                                        ) { Icon(Icons.Default.Close, "Remove", tint = Color.White, modifier = Modifier.size(15.dp)) }
-                                                    }
                                                 }
-                                                Spacer(Modifier.height(6.dp))
-                                                Text(app.translatedName, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                             }
                                         }
                                     }
@@ -296,7 +305,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                 Modifier.fillMaxWidth().clickable {
                                     editFrontPage = false
                                     scope.launch { verticalPager.animateScrollToPage(1) }
-                                }.padding(vertical = 10.dp),
+                                }.padding(vertical = 8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Icon(Icons.Default.KeyboardArrowUp, null, tint = Color.White.copy(alpha = 0.85f))
@@ -341,16 +350,23 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     }
 
     pinDialogApp?.let { target ->
-        val pinned = target.packageName in pinnedPackages
+        val isPinned = target.packageName in homeSlots
         AlertDialog(
             onDismissRequest = { pinDialogApp = null },
             title = { Text(target.translatedName) },
-            text = { Text(if (pinned) "Remove from Front Page?" else "Add to Front Page?") },
+            text = { Text(if (isPinned) "Remove from Home Screen?" else "Add to Home Screen?") },
             confirmButton = {
                 TextButton(onClick = {
-                    val updated = if (pinned) pinnedPackages.filterNot { it == target.packageName } else (pinnedPackages + target.packageName).distinct()
-                    pinnedPackages = updated; savePinnedPackages(context, updated); pinDialogApp = null
-                }) { Text(if (pinned) "Remove" else "Add") }
+                    val updated = homeSlots.toMutableList()
+                    if (isPinned) {
+                        for (i in updated.indices) if (updated[i] == target.packageName) updated[i] = ""
+                    } else {
+                        val emptyIdx = updated.indexOfFirst { it.isEmpty() }
+                        if (emptyIdx != -1) updated[emptyIdx] = target.packageName
+                        else updated.addAll(listOf(target.packageName) + List(15) { "" })
+                    }
+                    homeSlots = updated; saveHomeSlots(context, updated); pinDialogApp = null
+                }) { Text(if (isPinned) "Remove" else "Add") }
             },
             dismissButton = { TextButton(onClick = { pinDialogApp = null }) { Text("Cancel") } }
         )
@@ -377,8 +393,9 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     }
 }
 
-fun openGoogleSearch(context: Context) {
-    val googleApp = Intent(Intent.ACTION_WEB_SEARCH).setPackage("com.google.android.googlequicksearchbox")
+fun openGoogleSearch(context: Context, voice: Boolean = false) {
+    val action = if (voice) "android.speech.action.WEB_SEARCH" else Intent.ACTION_WEB_SEARCH
+    val googleApp = Intent(action).setPackage("com.google.android.googlequicksearchbox")
     if (runCatching { context.startActivity(googleApp) }.isFailure) {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://" + "www." + "google.com"))) }
     }
@@ -389,16 +406,22 @@ fun openLauncherApp(context: Context, app: InstalledAppInfo, onOpenDialer: () ->
     else context.packageManager.getLaunchIntentForPackage(app.packageName)?.let { context.startActivity(it) }
 }
 
-fun loadPinnedPackages(context: Context, allApps: List<InstalledAppInfo>): List<String> {
-    val saved = context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE).getString("front_page_pkgs", null)
-    if (saved != null) return saved.split(",").filter { it.isNotBlank() }
+fun loadHomeSlots(context: Context, allApps: List<InstalledAppInfo>): List<String> {
+    val saved = context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE).getString("home_slots_v2", null)
+    if (saved != null) {
+        val list = saved.split("|").toMutableList()
+        while (list.size < 32) list.add("")
+        return list
+    }
     val priority = listOf("phone", "dialer", "messages", "messaging", "sim toolkit", "camera")
     val defaults = priority.mapNotNull { key -> allApps.find { it.originalName.equals(key, true) }?.packageName }.distinct().take(4)
-    return if (defaults.size >= 4) defaults else (defaults + allApps.map { it.packageName }).distinct().take(4)
+    val slots = MutableList(32) { "" }
+    defaults.forEachIndexed { idx, pkg -> slots[12 + idx] = pkg }
+    return slots
 }
 
-fun savePinnedPackages(context: Context, pkgs: List<String>) {
-    context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE).edit().putString("front_page_pkgs", pkgs.joinToString(",")).apply()
+fun saveHomeSlots(context: Context, slots: List<String>) {
+    context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE).edit().putString("home_slots_v2", slots.joinToString("|")).apply()
 }
 
 fun saveWallpaperFromUri(context: Context, uri: Uri): ImageBitmap? = runCatching {
