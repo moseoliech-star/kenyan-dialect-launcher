@@ -55,6 +55,8 @@ fun loadTranslatedApps(context: Context, dialectId: String): List<InstalledAppIn
 }
 fun translateAppLabel(originalName: String, dialectId: String): String {
     val key = originalName.trim().lowercase()
+    DialectRepository.getPack(dialectId)?.app_labels?.get(key)?.let { return it }
+
     val luoMap = mapOf(
         "phone" to "Goyo Simu", "dialer" to "Goyo Simu",
         "contacts" to "Joma Ang'eyo",
@@ -98,9 +100,15 @@ fun formatDialectDate(date: Date, dialectId: String): String {
     val cal = Calendar.getInstance().apply { time = date }
     val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK)
     val dayNum = cal.get(Calendar.DAY_OF_MONTH)
+    val monthName = SimpleDateFormat("MMMM", Locale.getDefault()).format(date)
+
+    val jsonDays = DialectRepository.getPack(dialectId)?.days_of_week.orEmpty()
+    if (jsonDays.size >= 7) {
+        return "${jsonDays[dayOfWeek - 1]}, $dayNum $monthName"
+    }
+
     val luoDays = listOf("", "Jumapil", "Wuok Tich", "Tich Ariyo", "Tich Adek", "Tich Ang'wen", "Tich Abich", "Ngeso")
     val kikuyuDays = listOf("", "Kĩũmĩa", "Wambere", "Wakerĩ", "Wagatathũ", "Wagatano", "Wagatandatũ", "Njuuma")
-    val monthName = SimpleDateFormat("MMMM", Locale.getDefault()).format(date)
     val isKikuyu = dialectId.equals("kikuyu", true) || dialectId.equals("gikuyu", true)
     val dayLabel = if (isKikuyu) kikuyuDays[dayOfWeek] else luoDays[dayOfWeek]
     return "$dayLabel, $dayNum $monthName"
@@ -111,8 +119,8 @@ fun drawableToImageBitmap(drawable: Drawable): ImageBitmap? {
         if (drawable is BitmapDrawable && drawable.bitmap != null) {
             return drawable.bitmap.asImageBitmap()
         }
-        val width = if (drawable.intrinsicWidth > 0) drawable.intrinsicWidth else 96
-        val height = if (drawable.intrinsicHeight > 0) drawable.intrinsicHeight else 96
+        val width = if (drawable.intrinsicWidth > 0) drawable.intrinsicWidth else 144
+        val height = if (drawable.intrinsicHeight > 0) drawable.intrinsicHeight else 144
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         drawable.setBounds(0, 0, canvas.width, canvas.height)
