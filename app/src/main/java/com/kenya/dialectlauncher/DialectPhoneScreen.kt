@@ -41,6 +41,17 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val isKikuyu = dialectId.equals("kikuyu", true) || dialectId.equals("gikuyu", true)
+    val ui = remember(dialectId) { DialectRepository.getPack(dialectId)?.phone_ui.orEmpty() }
+
+    val titleRecent = ui["recent_calls"] ?: if (isKikuyu) "Thimũ cia Ica Ikuhĩ" else "Simu Machiegni"
+    val tabAll = ui["tab_all"] ?: if (isKikuyu) "Ciothe" else "Duto"
+    val tabMissed = ui["tab_missed"] ?: if (isKikuyu) "Thimũ Itahũrĩtwo" else "Ma Ok Imako"
+    val tabContacts = ui["tab_contacts"] ?: if (isKikuyu) "Andũ Akwa" else "Joma Ang'eyo"
+    val tabDial = ui["tab_dial"] ?: if (isKikuyu) "Hũũra Thimũ" else "Goyo Simu"
+    val missedLabel = ui["missed_label"] ?: if (isKikuyu) "Thimũ ĩtahũrĩtwo" else "Simu ma ok imako"
+    val searchHint = ui["search_contact"] ?: if (isKikuyu) "Caria mũndũ..." else "Many ng'ato..."
+    val callBtnText = ui["call_btn"] ?: if (isKikuyu) "Hũũra Thimũ" else "Goyo Simu"
+
     var tab by remember { mutableIntStateOf(0) }
     var dial by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
@@ -81,26 +92,21 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, null) }
-                    Text(if (isKikuyu) "Thimũ cia Ica Ikuhĩ" else "Simu Machiegni", fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(titleRecent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
                 IconButton(onClick = { selectedNumber = dial; selectedIsSaved = false }) {
                     Icon(Icons.Default.PersonAdd, "Save Number", tint = Color(0xFF1B5E20))
                 }
             }
             ScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
-                listOf(
-                    if (isKikuyu) "Ciothe" else "Duto",
-                    if (isKikuyu) "Thimũ Itahũrĩtwo" else "Ma Ok Imako",
-                    if (isKikuyu) "Andũ Akwa" else "Joma Ang'eyo",
-                    if (isKikuyu) "Hũũra Thimũ" else "Goyo Simu"
-                ).forEachIndexed { idx, label ->
+                listOf(tabAll, tabMissed, tabContacts, tabDial).forEachIndexed { idx, label ->
                     Tab(selected = tab == idx, onClick = { tab = idx }, text = { Text(label, fontWeight = FontWeight.SemiBold) })
                 }
             }
             if (!ok && tab != 3) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Button(onClick = { launcher.launch(perms) }) {
-                        Text(if (isKikuyu) "Hingũra Thimũ & Andũ" else "Yaw Simu gi Joma Ang'eyo")
+                        Text(ui["grant_perm"] ?: if (isKikuyu) "Hingũra Thimũ & Andũ" else "Yaw Simu gi Joma Ang'eyo")
                     }
                 }
             } else when (tab) {
@@ -119,7 +125,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                                     )
                                 },
                                 supportingContent = {
-                                    Text(if (missed) (if (isKikuyu) "Thimũ ĩtahũrĩtwo • ${c.time}" else "Simu ma ok imako • ${c.time}") else "${c.number} • ${c.time}")
+                                    Text(if (missed) "$missedLabel • ${c.time}" else "${c.number} • ${c.time}")
                                 },
                                 leadingContent = { Icon(if (missed) Icons.Default.CallMissed else Icons.Default.Call, null, tint = if (missed) Color(0xFFD32F2F) else Color(0xFF2E7D32)) },
                                 trailingContent = {
@@ -134,7 +140,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                 2 -> Column(Modifier.weight(1f)) {
                     OutlinedTextField(
                         value = query, onValueChange = { query = it }, singleLine = true, shape = RoundedCornerShape(24.dp),
-                        placeholder = { Text(if (isKikuyu) "Caria mũndũ..." else "Many ng'ato...") },
+                        placeholder = { Text(searchHint) },
                         leadingIcon = { Icon(Icons.Default.Search, null) },
                         trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Clear, null) } },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
@@ -202,7 +208,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                             modifier = Modifier.height(54.dp).width(150.dp)
                         ) {
                             Icon(Icons.Default.Call, null); Spacer(Modifier.width(6.dp))
-                            Text(if (isKikuyu) "Hũũra Thimũ" else "Goyo Simu", fontSize = 14.sp)
+                            Text(callBtnText, fontSize = 14.sp)
                         }
                         if (dial.isNotEmpty()) IconButton(onClick = { dial = dial.dropLast(1) }) { Icon(Icons.Default.Backspace, null) }
                     }
