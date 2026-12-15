@@ -102,7 +102,8 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         pinnedPackages.mapNotNull { pkg -> allApps.find { it.packageName == pkg } }
     }
     val pinnedPages = remember(pinnedApps) {
-        if (pinnedApps.isEmpty()) listOf(emptyList()) else pinnedApps.chunked(16)
+        val base = if (pinnedApps.isEmpty()) listOf(emptyList()) else pinnedApps.chunked(16)
+        if (base.size == 1) base + listOf(emptyList()) else base
     }
     val drawerApps = remember(searchQuery, allApps) {
         if (searchQuery.isBlank()) allApps
@@ -111,7 +112,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         }
     }
     val verticalPager = rememberPagerState(initialPage = 0, pageCount = { 2 })
-    val horizontalPager = rememberPagerState(initialPage = 0, pageCount = { pinnedPages.size.coerceAtLeast(1) })
+    val horizontalPager = rememberPagerState(initialPage = 0, pageCount = { pinnedPages.size })
 
     LaunchedEffect(homeTrigger) {
         if (homeTrigger > 0) {
@@ -139,8 +140,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         themeIndex == 0 -> Modifier.background(Color.Black.copy(alpha = 0.22f))
         else -> Modifier.background(Brush.verticalGradient(activeTheme.colors))
     }
-    val cellW = with(density) { 86.dp.toPx() }
-    val cellH = with(density) { 112.dp.toPx() }
 
     Box(Modifier.fillMaxSize()) {
         if (customWallpaper != null) {
@@ -190,7 +189,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                 }
                 VerticalPager(
                     state = verticalPager,
-                    userScrollEnabled = draggingPkg == null && !editFrontPage,
+                    userScrollEnabled = draggingPkg == null,
                     modifier = Modifier.weight(1f).fillMaxWidth()
                 ) { vPage ->
                     if (vPage == 0) {
@@ -209,77 +208,86 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                             }
                             HorizontalPager(
                                 state = horizontalPager,
-                                userScrollEnabled = draggingPkg == null && !editFrontPage,
+                                userScrollEnabled = draggingPkg == null,
                                 modifier = Modifier.weight(1f).fillMaxWidth()
                             ) { hPage ->
                                 val pageApps = pinnedPages.getOrElse(hPage) { emptyList() }
                                 val pageOffset = hPage * 16
-                                LazyVerticalGrid(
-                                    columns = GridCells.Fixed(4),
-                                    userScrollEnabled = false,
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    modifier = Modifier.fillMaxSize()
-                                ) {
-                                    itemsIndexed(pageApps, key = { _, app -> app.packageName }) { idx, app ->
-                                        val globalIdx = pageOffset + idx
-                                        val isDragging = draggingPkg == app.packageName
-                                        val dragMod = if (!editFrontPage) {
-                                            Modifier.pointerInput(app.packageName, globalIdx, pinnedPackages.size) {
-                                                detectDragGesturesAfterLongPress(
-                                                    onDragStart = { draggingPkg = app.packageName; dragOffset = Offset.Zero },
-                                                    onDrag = { change, amount -> change.consume(); dragOffset += amount },
-                                                    onDragEnd = {
-                                                        val list = pinnedPackages.toMutableList()
-                                                        val shift = (dragOffset.y / cellH).roundToInt() * 4 + (dragOffset.x / cellW).roundToInt()
-                                                        val target = (globalIdx + shift).coerceIn(0, list.lastIndex)
-                                                        if (target != globalIdx && globalIdx in list.indices) {
-                                                            val item = list.removeAt(globalIdx); list.add(target, item)
-                                                            pinnedPackages = list; savePinnedPackages(context, list)
-                                                        }
-                                                        draggingPkg = null; dragOffset = Offset.Zero
-                                                    },
-                                                    onDragCancel = { draggingPkg = null; dragOffset = Offset.Zero }
-                                                )
-                                            }
-                                        } else Modifier
+                                BoxWithConstraints(Modifier.fillMaxSize()) {
+                                    val colW = constraints.maxWidth / 4f
+                                    val rowH = with(density) { 116.dp.toPx() }
+                                    LazyVerticalGrid(
+                                        columns = GridCells.Fixed(4),
+                                        userScrollEnabled = false,
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier.fillMaxSize()
+                                    ) {
+                                        itemsIndexed(pageApps, key = { _, app -> app.packageName }) { idx, app ->
+                                            val currentGlobalIdx by rememberUpdatedState(pageOffset + idx)
+                                            val currentPinned by rememberUpdatedState(pinnedPackages)
+                                            val isDragging = draggingPkg == app.packageName
+                                            val dragMod = if (!editFrontPage) {
+                                                Modifier.pointerInput(app.packageName) {
+                                                    detectDragGesturesAfterLongPress(
+                                                        onDragStart = { draggingPkg = app.packageName; dragOffset = Offset.Zero },
+                                                        onDrag = { change, amount -> change.consume(); dragOffset += amount },
+                                                        onDragEnd = {
+                                                            val list = currentPinned.toMutableList()
+                                                            val from = currentGlobalIdx
+                                                            val colShift = (dragOffset.x / colW).roundToInt()
+                                                            val rowShift = (dragOffset.y / rowH).roundToInt()
+                                                            val target = (from + rowShift * 4 + colShift).coerceIn(0, list.lastIndex)
+                                                            if (target != from && from in list.indices) {
+                                                                val item = list.removeAt(from)
+                                                                list.add(target, item)
+                                                                pinnedPackages = list
+                                                                savePinnedPackages(context, list)
+                                                            }
+                                                            draggingPkg = null; dragOffset = Offset.Zero
+                                                        },
+                                                        onDragCancel = { draggingPkg = null; dragOffset = Offset.Zero }
+                                                    )
+                                                }
+                                            } else Modifier
 
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            modifier = Modifier
-                                                .zIndex(if (isDragging) 10f else 0f)
-                                                .graphicsLayer {
-                                                    if (isDragging) {
-                                                        translationX = dragOffset.x; translationY = dragOffset.y
-                                                        scaleX = 1.15f; scaleY = 1.15f
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                modifier = Modifier
+                                                    .zIndex(if (isDragging) 10f else 0f)
+                                                    .graphicsLayer {
+                                                        if (isDragging) {
+                                                            translationX = dragOffset.x; translationY = dragOffset.y
+                                                            scaleX = 1.15f; scaleY = 1.15f
+                                                        }
                                                     }
-                                                }
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .clickable {
-                                                    if (editFrontPage) {
-                                                        val updated = pinnedPackages.filterNot { it == app.packageName }
-                                                        pinnedPackages = updated; savePinnedPackages(context, updated)
-                                                    } else openLauncherApp(context, app) { showPhoneScreen = true }
-                                                }
-                                                .then(dragMod)
-                                                .padding(vertical = 4.dp)
-                                        ) {
-                                            Box(contentAlignment = Alignment.TopEnd) {
-                                                if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
-                                                else Box(Modifier.size(64.dp).background(activeTheme.cardColor, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
-                                                if (editFrontPage) {
-                                                    Box(
-                                                        Modifier.size(24.dp).background(Color(0xFFD32F2F), CircleShape).clickable {
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .clickable {
+                                                        if (editFrontPage) {
                                                             val updated = pinnedPackages.filterNot { it == app.packageName }
                                                             pinnedPackages = updated; savePinnedPackages(context, updated)
-                                                        },
-                                                        contentAlignment = Alignment.Center
-                                                    ) { Icon(Icons.Default.Close, "Remove", tint = Color.White, modifier = Modifier.size(15.dp)) }
+                                                        } else openLauncherApp(context, app) { showPhoneScreen = true }
+                                                    }
+                                                    .then(dragMod)
+                                                    .padding(vertical = 4.dp)
+                                            ) {
+                                                Box(contentAlignment = Alignment.TopEnd) {
+                                                    if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
+                                                    else Box(Modifier.size(64.dp).background(activeTheme.cardColor, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
+                                                    if (editFrontPage) {
+                                                        Box(
+                                                            Modifier.size(24.dp).background(Color(0xFFD32F2F), CircleShape).clickable {
+                                                                val updated = pinnedPackages.filterNot { it == app.packageName }
+                                                                pinnedPackages = updated; savePinnedPackages(context, updated)
+                                                            },
+                                                            contentAlignment = Alignment.Center
+                                                        ) { Icon(Icons.Default.Close, "Remove", tint = Color.White, modifier = Modifier.size(15.dp)) }
+                                                    }
                                                 }
+                                                Spacer(Modifier.height(6.dp))
+                                                Text(app.translatedName, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                             }
-                                            Spacer(Modifier.height(6.dp))
-                                            Text(app.translatedName, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                         }
                                     }
                                 }
