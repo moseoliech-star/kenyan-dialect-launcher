@@ -18,7 +18,10 @@ data class DialectPack(
     val launcher_tiles: Map<String, String>,
     val status_and_alerts: Map<String, String>,
     val onboarding_wizard: Map<String, String>,
-    val subscription_prompt: Map<String, String>
+    val subscription_prompt: Map<String, String>,
+    val app_labels: Map<String, String> = emptyMap(),
+    val days_of_week: List<String> = emptyList(),
+    val phone_ui: Map<String, String> = emptyMap()
 )
 
 @Serializable
@@ -41,15 +44,22 @@ data class KeyboardConfig(
 object DialectRepository {
     private val jsonParser = Json { ignoreUnknownKeys = true }
     private val SELECTED_DIALECT = stringPreferencesKey("selected_dialect")
+    private var cachedPacks: List<DialectPack> = emptyList()
 
     fun loadAllDialects(context: Context): List<DialectPack> {
+        if (cachedPacks.isNotEmpty()) return cachedPacks
         val files = context.assets.list("dialects") ?: return emptyList()
-        return files.filter { it.endsWith(".json") }.mapNotNull { fileName ->
+        cachedPacks = files.filter { it.endsWith(".json") }.mapNotNull { fileName ->
             runCatching {
                 val raw = context.assets.open("dialects/$fileName").bufferedReader().use { it.readText() }
                 jsonParser.decodeFromString<DialectPack>(raw)
             }.getOrNull()
-        }
+        }.sortedBy { it.meta.english_name }
+        return cachedPacks
+    }
+
+    fun getPack(dialectId: String): DialectPack? {
+        return cachedPacks.find { it.meta.dialect_id.equals(dialectId, true) }
     }
 
     fun getSelectedDialectId(context: Context): Flow<String?> {
