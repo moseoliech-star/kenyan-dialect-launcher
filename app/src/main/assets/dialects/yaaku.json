@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "dialect_id": "yaaku",
+    "display_name": "Yaakunte (Yaaku)",
+    "english_name": "Yaaku",
+    "region_flavor": "riftValley",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["ŋ", "ɛ", "ɔ", "ny", "sh", "ch", "q", "'"],
+    "spacebar_label": "Yaaku",
+    "enter_label": "Irriwa",
+    "quick_phrases": ["Supai?", "Ipa", "Ashe oleng", "Taa enkolong", "Atii enkoitoi"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Impotoki Esimu",
+    "messages_sms": "Ilomon (SMS)",
+    "camera": "Empicha",
+    "gallery": "Impichai Aainei",
+    "settings": "Intemata",
+    "contacts": "Iltung'anak Laainei",
+    "calculator": "Ikeno",
+    "clock": "Esaa",
+    "torch": "Etochi",
+    "radio": "Eredio",
+    "music": "Isinkolioitin",
+    "browser": "Intaneti"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Ing'oru app ene...",
+    "no_network": "Meeta netiweki",
+    "battery_low": "Ebetri eishia",
+    "charging": "Eipikakini enkima"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Karibu Yaaku Launcher",
+    "step_2_set_launcher": "Ing'oru Launcher Ena",
+    "step_3_enable_keyboard": "Ibolu Keyboard e Yaaku"
+  },
+  "subscription_prompt": {
+    "title": "Enkiguran o Olari",
+    "price_label": "KSh 200 / Olari",
+    "cta_button": "Ilaki KSh 200"
+  },
+  "app_labels": {
+    "phone": "Impotoki Esimu", "dialer": "Impotoki Esimu",
+    "contacts": "Iltung'anak Laainei",
+    "messages": "Ilomon (SMS)", "messaging": "Ilomon (SMS)",
+    "camera": "Empicha", "gallery": "Impichai Aainei", "photos": "Impichai Aainei",
+    "settings": "Intemata", "calculator": "Ikeno",
+    "clock": "Esaa", "calendar": "Ekalenda",
+    "files": "Imbukui", "my files": "Imbukui Aainei", "file manager": "Imbukui",
+    "music": "Isinkolioitin", "fm radio": "Eredio", "radio": "Eredio",
+    "browser": "Intaneti", "chrome": "Intaneti",
+    "maps": "Eramani e Enkoitoi", "google maps": "Eramani e Enkoitoi",
+    "compass": "Enkitodolunoto e Enkoitoi",
+    "play store": "Eduka e Apps",
+    "notes": "Isirata", "recorder": "Ibung'a Oltoilo",
+    "weather": "Enkijape", "sim toolkit": "M-Pesa / SIM"
+  },
+  "days_of_week": ["Enkolong e Jumapili", "Enkolong e Nabo", "Enkolong e Are", "Enkolong e Uni", "Enkolong e Ong'uan", "Enkolong e Imiet", "Enkolong e Ile"],
+  "phone_ui": {
+    "recent_calls": "Isimui naataana",
+    "tab_all": "Pookin",
+    "tab_missed": "Naaishia",
+    "tab_contacts": "Iltung'anak Laainei",
+    "tab_dial": "Impotoki Esimu",
+    "missed_label": "Esimu naaishia",
+    "search_contact": "Ing'oru oltung'ani...",
+    "call_btn": "Impotoki Esimu",
+    "grant_perm": "Ibolu Esimu & Iltung'anak"
+  }
+}
