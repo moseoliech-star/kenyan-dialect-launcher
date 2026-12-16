@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "dialect_id": "swahili",
+    "display_name": "Kiswahili (Waswahili)",
+    "english_name": "Swahili",
+    "region_flavor": "coast",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["ng'", "ny", "ch", "sh", "th", "dh", "gh", "'"],
+    "spacebar_label": "Kiswahili",
+    "enter_label": "Tuma",
+    "quick_phrases": ["Habari yako?", "Nzuri sana", "Asante sana", "Tuonane kesho", "Niko njiani"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Piga Simu",
+    "messages_sms": "Ujumbe (SMS)",
+    "camera": "Kamera",
+    "gallery": "Picha Zangu",
+    "settings": "Mipangilio",
+    "contacts": "Majina",
+    "calculator": "Kikokotoo",
+    "clock": "Saa",
+    "torch": "Tochi",
+    "radio": "Redio",
+    "music": "Muziki",
+    "browser": "Intaneti"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Tafuta app hapa...",
+    "no_network": "Hakuna mtandao",
+    "battery_low": "Betri iko chini",
+    "charging": "Inachaji"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Karibu Kiswahili Launcher",
+    "step_2_set_launcher": "Chagua Launcher Hii",
+    "step_3_enable_keyboard": "Washa Kibodi ya Kiswahili"
+  },
+  "subscription_prompt": {
+    "title": "Matumizi ya Mwaka",
+    "price_label": "KSh 200 / Mwaka",
+    "cta_button": "Lipa KSh 200"
+  },
+  "app_labels": {
+    "phone": "Piga Simu", "dialer": "Piga Simu",
+    "contacts": "Majina",
+    "messages": "Ujumbe (SMS)", "messaging": "Ujumbe (SMS)",
+    "camera": "Kamera", "gallery": "Picha Zangu", "photos": "Picha Zangu",
+    "settings": "Mipangilio", "calculator": "Kikokotoo",
+    "clock": "Saa", "calendar": "Kalenda",
+    "files": "Faili", "my files": "Faili Zangu", "file manager": "Faili",
+    "music": "Muziki", "fm radio": "Redio", "radio": "Redio",
+    "browser": "Intaneti", "chrome": "Intaneti",
+    "maps": "Ramani", "google maps": "Ramani",
+    "compass": "Dira",
+    "play store": "Duka la Apps",
+    "notes": "Maelezo", "recorder": "Kinasa Sauti",
+    "weather": "Hali ya Hewa", "sim toolkit": "M-Pesa / SIM"
+  },
+  "days_of_week": ["Jumapili", "Jumatatu", "Jumanne", "Jumatano", "Alhamisi", "Ijumaa", "Jumamosi"],
+  "phone_ui": {
+    "recent_calls": "Simu za Hivi Karibuni",
+    "tab_all": "Zote",
+    "tab_missed": "Zilizokosa",
+    "tab_contacts": "Majina",
+    "tab_dial": "Piga Simu",
+    "missed_label": "Simu iliyokosa",
+    "search_contact": "Tafuta jina...",
+    "call_btn": "Piga Simu",
+    "grant_perm": "Ruhusu Simu & Majina"
+  }
+}
+
