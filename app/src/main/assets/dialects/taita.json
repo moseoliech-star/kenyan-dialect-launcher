@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "dialect_id": "taita",
+    "display_name": "Kidaw'ida (Taita)",
+    "english_name": "Taita",
+    "region_flavor": "coast",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["ng'", "ny", "ch", "sh", "gh", "vw", "mw", "'"],
+    "spacebar_label": "Kidaw'ida",
+    "enter_label": "Tuma",
+    "quick_phrases": ["Mwadzire?", "Nadzire", "Asanta sana", "Tuonane kesho", "Ndi njirani"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Kukaba Simu",
+    "messages_sms": "Mawoni (SMS)",
+    "camera": "Picha",
+    "gallery": "Picha Zangu",
+    "settings": "Mipango",
+    "contacts": "Wandu Wangu",
+    "calculator": "Kutala",
+    "clock": "Saa",
+    "torch": "Tochi",
+    "radio": "Redio",
+    "music": "Nyimbo",
+    "browser": "Intaneti"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Lola app aha...",
+    "no_network": "Kuse na netiweki",
+    "battery_low": "Betri inamala",
+    "charging": "Inatiwa moto"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Karibu Kidaw'ida Launcher",
+    "step_2_set_launcher": "Chagula Launcher Iyi",
+    "step_3_enable_keyboard": "Fungula Keyboard ya Kidaw'ida"
+  },
+  "subscription_prompt": {
+    "title": "Utumizi wa Mwaka",
+    "price_label": "KSh 200 / Mwaka",
+    "cta_button": "Lipa KSh 200"
+  },
+  "app_labels": {
+    "phone": "Kukaba Simu", "dialer": "Kukaba Simu",
+    "contacts": "Wandu Wangu",
+    "messages": "Mawoni (SMS)", "messaging": "Mawoni (SMS)",
+    "camera": "Picha", "gallery": "Picha Zangu", "photos": "Picha Zangu",
+    "settings": "Mipango", "calculator": "Kutala",
+    "clock": "Saa", "calendar": "Kalenda",
+    "files": "Mafaili", "my files": "Mafaili Gangu", "file manager": "Mafaili",
+    "music": "Nyimbo", "fm radio": "Redio", "radio": "Redio",
+    "browser": "Intaneti", "chrome": "Intaneti",
+    "maps": "Ramani ya Njira", "google maps": "Ramani ya Njira",
+    "compass": "Chionyesho cha Njira",
+    "play store": "Duka ra Apps",
+    "notes": "Maandiko", "recorder": "Kugwata Sauti",
+    "weather": "Hewa", "sim toolkit": "M-Pesa / SIM"
+  },
+  "days_of_week": ["Jumapili", "Jumatatu", "Jumanne", "Jumatano", "Alhamisi", "Ijumaa", "Jumamosi"],
+  "phone_ui": {
+    "recent_calls": "Simu za Karibu",
+    "tab_all": "Zose",
+    "tab_missed": "Zizokosa",
+    "tab_contacts": "Wandu Wangu",
+    "tab_dial": "Kaba Simu",
+    "missed_label": "Simu izokosa",
+    "search_contact": "Lola mundu...",
+    "call_btn": "Kaba Simu",
+    "grant_perm": "Fungula Simu & Wandu"
+  }
+}
