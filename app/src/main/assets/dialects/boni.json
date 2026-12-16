@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "dialect_id": "boni",
+    "display_name": "Af-Aweer (Boni)",
+    "english_name": "Boni",
+    "region_flavor": "coast",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["kh", "sh", "dh", "ny", "q", "x", "c", "'"],
+    "spacebar_label": "Af-Aweer",
+    "enter_label": "Dir",
+    "quick_phrases": ["Nabad?", "Nabad weeye", "Mahadsanid", "Berri is aragno", "Jitka ku jiraa"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Wicitaan",
+    "messages_sms": "Farriimo (SMS)",
+    "camera": "Kaamiro",
+    "gallery": "Sawirrada",
+    "settings": "Dejinta",
+    "contacts": "Dadkayga",
+    "calculator": "Xisaabiye",
+    "clock": "Saacad",
+    "torch": "Toosh",
+    "radio": "Raadiye",
+    "music": "Heeso",
+    "browser": "Intarneet"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Ka raadi app halkan...",
+    "no_network": "Shabakad ma jirto",
+    "battery_low": "Batarigu wuu dhamaanayaa",
+    "charging": "Waa la dallacayaa"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Soo Dhawoow Boni Launcher",
+    "step_2_set_launcher": "Dooro Launcher-kan",
+    "step_3_enable_keyboard": "Daar Keyboard-ka Af-Aweer"
+  },
+  "subscription_prompt": {
+    "title": "Isticmaalka Sannadlaha",
+    "price_label": "KSh 200 / Sannadkii",
+    "cta_button": "Bixi KSh 200"
+  },
+  "app_labels": {
+    "phone": "Wicitaan", "dialer": "Wicitaan",
+    "contacts": "Dadkayga",
+    "messages": "Farriimo (SMS)", "messaging": "Farriimo (SMS)",
+    "camera": "Kaamiro", "gallery": "Sawirrada", "photos": "Sawirrada",
+    "settings": "Dejinta", "calculator": "Xisaabiye",
+    "clock": "Saacad", "calendar": "Kalandar",
+    "files": "Faylasha", "my files": "Faylashayda", "file manager": "Faylasha",
+    "music": "Heeso", "fm radio": "Raadiye", "radio": "Raadiye",
+    "browser": "Intarneet", "chrome": "Intarneet",
+    "maps": "Khariidad", "google maps": "Khariidad",
+    "compass": "Jiheeye",
+    "play store": "Dukaanka Apps",
+    "notes": "Qoraallo", "recorder": "Cod Duube",
+    "weather": "Cimilada", "sim toolkit": "M-Pesa / SIM"
+  },
+  "days_of_week": ["Axad", "Isniin", "Talaado", "Arbaco", "Khamiis", "Jimco", "Sabti"],
+  "phone_ui": {
+    "recent_calls": "Wicitaannada Dhaw",
+    "tab_all": "Dhammaan",
+    "tab_missed": "Kuwa la Seegay",
+    "tab_contacts": "Dadkayga",
+    "tab_dial": "Garaac",
+    "missed_label": "Wicitaan la seegay",
+    "search_contact": "Raadi qof...",
+    "call_btn": "Wac",
+    "grant_perm": "Fur Wicitaanka & Dadka"
+  }
+}
