@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "dialect_id": "dholuo",
+    "display_name": "Dholuo (Joluo)",
+    "english_name": "Luo",
+    "region_flavor": "lakeWestern",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["ng'", "ny", "th", "dh", "ch", "sh", "mb", "nd"],
+    "spacebar_label": "Dholuo",
+    "enter_label": "Or",
+    "quick_phrases": ["Idhi nade?", "Adhi maber", "Erokamano ahinya", "Wanere kiny", "An e yo"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Goyo Simu",
+    "messages_sms": "Ote (SMS)",
+    "camera": "Picha",
+    "gallery": "Pichega",
+    "settings": "Chenro",
+    "contacts": "Joma Ang'eyo",
+    "calculator": "Kwano",
+    "clock": "Saa",
+    "torch": "Toch",
+    "radio": "Redio",
+    "music": "Thum",
+    "browser": "Intanet"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Many app ka...",
+    "no_network": "Onge netiweki",
+    "battery_low": "Betri chiegni rumo",
+    "charging": "Betri iketo mach"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Oriti Dholuo Launcher",
+    "step_2_set_launcher": "Yier Launcher Ni",
+    "step_3_enable_keyboard": "Yaw Keyboard mar Dholuo"
+  },
+  "subscription_prompt": {
+    "title": "Tich mar Higa",
+    "price_label": "KSh 200 / Higa",
+    "cta_button": "Chul KSh 200"
+  },
+  "app_labels": {
+    "phone": "Goyo Simu", "dialer": "Goyo Simu",
+    "contacts": "Joma Ang'eyo",
+    "messages": "Ote (SMS)", "messaging": "Ote (SMS)",
+    "camera": "Picha", "gallery": "Pichega", "photos": "Pichega",
+    "settings": "Chenro", "calculator": "Kwano",
+    "clock": "Saa", "calendar": "Kwano mar Ndalo",
+    "facebook": "Wangbook", "facebook lite": "Wangbook Lite",
+    "files": "Fael", "my files": "Faelga", "file manager": "Fael",
+    "music": "Thum", "fm radio": "Redio", "radio": "Redio",
+    "browser": "Intanet", "chrome": "Intanet",
+    "maps": "Ramani", "google maps": "Ramani",
+    "compass": "Ranyisi mar Yore",
+    "play store": "Duka mar Apps",
+    "notes": "Ndiko", "recorder": "Mako Dwol",
+    "weather": "Koth gi Chieng'", "sim toolkit": "M-Pesa / SIM"
+  },
+  "days_of_week": ["Jumapil", "Wuok Tich", "Tich Ariyo", "Tich Adek", "Tich Ang'wen", "Tich Abich", "Ngeso"],
+  "phone_ui": {
+    "recent_calls": "Simu Machiegni",
+    "tab_all": "Duto",
+    "tab_missed": "Ma Ok Imako",
+    "tab_contacts": "Joma Ang'eyo",
+    "tab_dial": "Goyo Simu",
+    "missed_label": "Simu ma ok imako",
+    "search_contact": "Many ng'ato...",
+    "call_btn": "Goyo Simu",
+    "grant_perm": "Yaw Simu gi Joma Ang'eyo"
+  }
+}
