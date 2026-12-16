@@ -373,14 +373,31 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     }
 
     if (showSetupDialog) {
+        var dialectFilter by remember { mutableStateOf("") }
+        val filteredDialects = remember(dialectFilter, dialects) {
+            if (dialectFilter.isBlank()) dialects
+            else dialects.filter { it.meta.display_name.contains(dialectFilter, true) || it.meta.english_name.contains(dialectFilter, true) }
+        }
         AlertDialog(
             onDismissRequest = { showSetupDialog = false },
-            title = { Text(activePack?.onboarding_wizard?.get("welcome_title") ?: "Kenyan Dialect Launcher") },
+            title = { Text(activePack?.onboarding_wizard?.get("welcome_title") ?: "Kenyan Dialect Launcher (${dialects.size})") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    dialects.forEach { d ->
-                        OutlinedButton(onClick = { scope.launch { DialectRepository.saveSelectedDialectId(context, d.meta.dialect_id) }; showSetupDialog = false }, modifier = Modifier.fillMaxWidth()) {
-                            Text("${d.meta.display_name} (${d.meta.english_name})")
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = dialectFilter, onValueChange = { dialectFilter = it }, singleLine = true,
+                        placeholder = { Text("Search ${dialects.size} tribes / dialects...") },
+                        leadingIcon = { Icon(Icons.Default.Search, null) },
+                        trailingIcon = { if (dialectFilter.isNotEmpty()) IconButton(onClick = { dialectFilter = "" }) { Icon(Icons.Default.Clear, null) } },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
+                        filteredDialects.forEach { d ->
+                            val selected = d.meta.dialect_id == activePack?.meta?.dialect_id
+                            OutlinedButton(
+                                onClick = { scope.launch { DialectRepository.saveSelectedDialectId(context, d.meta.dialect_id) }; showSetupDialog = false },
+                                colors = if (selected) ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFE8F5E9)) else ButtonDefaults.outlinedButtonColors(),
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("${d.meta.display_name} (${d.meta.english_name})") }
                         }
                     }
                     HorizontalDivider()
@@ -434,3 +451,4 @@ fun loadSavedWallpaper(context: Context): ImageBitmap? = runCatching {
     val file = File(context.filesDir, "custom_wallpaper.jpg")
     if (file.exists()) BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() else null
 }.getOrNull()
+
