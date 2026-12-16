@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "dialect_id": "sheng",
+    "display_name": "Sheng (Deep Mtaa)",
+    "english_name": "Sheng",
+    "region_flavor": "nairobi",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["rieng", "mboka", "rada", "form", "gwara", "bazenga", "chapaa", "wazi"],
+    "spacebar_label": "Sheng ya Mtaa",
+    "enter_label": "Tuma",
+    "quick_phrases": ["Rada mkuu?", "Niko seti maze", "Wazi bazenga", "Niambie form ni gani", "Niko kwa ndae nakuja"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Gwara (Simu)",
+    "messages_sms": "Rada (SMS)",
+    "camera": "Snapi",
+    "gallery": "Ma-Snapi",
+    "settings": "Mchongo",
+    "contacts": "Ma-Bazenga",
+    "calculator": "Ma-Hesabu",
+    "clock": "Masaa",
+    "torch": "Mulika",
+    "radio": "Redio",
+    "music": "Ma-Ngoma",
+    "browser": "Kwa Neti"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Saka app hapa mtaa...",
+    "no_network": "Neti imekata",
+    "battery_low": "Stima inakata",
+    "charging": "Inapiga stima"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Rada Mtaa Launcher",
+    "step_2_set_launcher": "Weka Hii Kama Base",
+    "step_3_enable_keyboard": "Washa Keyboard ya Mtaa"
+  },
+  "subscription_prompt": {
+    "title": "Rieng ya Mwaka",
+    "price_label": "KSh 200 / Mwaka",
+    "cta_button": "Tuma Chapaa (KSh 200)"
+  },
+  "app_labels": {
+    "phone": "Gwara (Simu)", "dialer": "Gwara (Simu)",
+    "contacts": "Ma-Bazenga",
+    "messages": "Rada (SMS)", "messaging": "Rada (SMS)",
+    "camera": "Snapi", "gallery": "Ma-Snapi", "photos": "Ma-Snapi",
+    "settings": "Mchongo", "calculator": "Ma-Hesabu",
+    "clock": "Masaa", "calendar": "Kalenda",
+    "files": "Ma-Fael", "my files": "Ma-Fael Zangu", "file manager": "Ma-Fael",
+    "music": "Ma-Ngoma", "fm radio": "Redio", "radio": "Redio",
+    "browser": "Kwa Neti", "chrome": "Kwa Neti",
+    "maps": "Ma-Baze (Maps)", "google maps": "Ma-Baze (Maps)",
+    "compass": "Dira ya Mtaa",
+    "play store": "Kibanda ya Apps",
+    "notes": "Ma-Jot", "recorder": "Nasa Sauti",
+    "weather": "Hali ya Hewa", "sim toolkit": "Chapaa / M-Pesa"
+  },
+  "days_of_week": ["Sande", "Mande", "Tyuzde", "Wenzde", "Thazde", "Fraide", "Sato"],
+  "phone_ui": {
+    "recent_calls": "Ma-Gwara za Hivi Karibuni",
+    "tab_all": "Zote",
+    "tab_missed": "Zilikata",
+    "tab_contacts": "Ma-Bazenga",
+    "tab_dial": "Piga Gwara",
+    "missed_label": "Gwara ilikata",
+    "search_contact": "Saka bazenga...",
+    "call_btn": "Gwara",
+    "grant_perm": "Fungua Gwara & Ma-Bazenga"
+  }
+}
