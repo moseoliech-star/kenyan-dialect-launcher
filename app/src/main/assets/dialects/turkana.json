@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "dialect_id": "turkana",
+    "display_name": "Ng'aturkana (Turkana)",
+    "english_name": "Turkana",
+    "region_flavor": "riftValley",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["ng'", "ny", "ch", "kw", "mw", "tw", "gw", "'"],
+    "spacebar_label": "Ng'aturkana",
+    "enter_label": "Kiyak",
+    "quick_phrases": ["Ejok?", "Ejok noi", "Alakara noi", "Kiwanyun moi", "Ayai erot"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Kiram Esimu",
+    "messages_sms": "Ng'akiro (SMS)",
+    "camera": "Apicha",
+    "gallery": "Ng'apichai Kang'",
+    "settings": "Ng'atukon",
+    "contacts": "Ng'itung'a Kang'",
+    "calculator": "Kimar",
+    "clock": "Esaa",
+    "torch": "Etochi",
+    "radio": "Eredio",
+    "music": "Ng'aeos",
+    "browser": "Intaneti"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Kiwar app nege...",
+    "no_network": "Emam netiweki",
+    "battery_low": "Ebetri ebeit aidaun",
+    "charging": "Eipikakinitae akim"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Karibu Ng'aturkana Launcher",
+    "step_2_set_launcher": "Kiseu Launcher Nape",
+    "step_3_enable_keyboard": "King'a Keyboard ka Ng'aturkana"
+  },
+  "subscription_prompt": {
+    "title": "Akitiya na Ekaru",
+    "price_label": "KSh 200 / Ekaru",
+    "cta_button": "Kitach KSh 200"
+  },
+  "app_labels": {
+    "phone": "Kiram Esimu", "dialer": "Kiram Esimu",
+    "contacts": "Ng'itung'a Kang'",
+    "messages": "Ng'akiro (SMS)", "messaging": "Ng'akiro (SMS)",
+    "camera": "Apicha", "gallery": "Ng'apichai Kang'", "photos": "Ng'apichai Kang'",
+    "settings": "Ng'atukon", "calculator": "Kimar",
+    "clock": "Esaa", "calendar": "Ekalenda",
+    "files": "Ng'abukui", "my files": "Ng'abukui Kang'", "file manager": "Ng'abukui",
+    "music": "Ng'aeos", "fm radio": "Eredio", "radio": "Eredio",
+    "browser": "Intaneti", "chrome": "Intaneti",
+    "maps": "Eramani ka Erot", "google maps": "Eramani ka Erot",
+    "compass": "Ekitodolunet ka Erot",
+    "play store": "Eduka ka Apps",
+    "notes": "Ng'igireta", "recorder": "Kikam Etoil",
+    "weather": "Ekuwam", "sim toolkit": "M-Pesa / SIM"
+  },
+  "days_of_week": ["Akoloŋ ka Jumapili", "Akoloŋ ka Epei", "Akoloŋ ka Ng'aarei", "Akoloŋ ka Ng'auni", "Akoloŋ ka Ng'aomwon", "Akoloŋ ka Ng'akan", "Akoloŋ ka Ng'akan-ka-epei"],
+  "phone_ui": {
+    "recent_calls": "Ng'isimui lu Api",
+    "tab_all": "Daadang'",
+    "tab_missed": "Nu Nyekamunitae",
+    "tab_contacts": "Ng'itung'a Kang'",
+    "tab_dial": "Kiram Esimu",
+    "missed_label": "Esimu nyekamunitae",
+    "search_contact": "Kiwar itung'anan...",
+    "call_btn": "Kiram Esimu",
+    "grant_perm": "King'a Esimu & Ng'itung'a"
+  }
+}
