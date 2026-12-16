@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "dialect_id": "ekegusii",
+    "display_name": "Ekegusii (Abagusii)",
+    "english_name": "Kisii",
+    "region_flavor": "lakeWestern",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["ng'", "ny", "ch", "bw", "gw", "kw", "mw", "'"],
+    "spacebar_label": "Ekegusii",
+    "enter_label": "Tuma",
+    "quick_phrases": ["Mbuya ore?", "Nigo tore buya", "Mbuya mono", "Tororane mambia", "Ndi enchera"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Koaka Esimu",
+    "messages_sms": "Amang'ana (SMS)",
+    "camera": "Ebicha",
+    "gallery": "Ebicha Biane",
+    "settings": "Emebango",
+    "contacts": "Abanto Bane",
+    "calculator": "Kobara",
+    "clock": "Esaa",
+    "torch": "Etochi",
+    "radio": "Eredio",
+    "music": "Chinyimbo",
+    "browser": "Intaneti"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Riga app igaa...",
+    "no_network": "Taiyo netiweki",
+    "battery_low": "Ebetri nigo ekwera",
+    "charging": "Nigo ekwekwa omorero"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Bwakire Ekegusii Launcher",
+    "step_2_set_launcher": "Chora Launcher Eye",
+    "step_3_enable_keyboard": "Igora Keyboard ya Ekegusii"
+  },
+  "subscription_prompt": {
+    "title": "Ogotumia kwa Omwaka",
+    "price_label": "KSh 200 / Omwaka",
+    "cta_button": "Aka KSh 200"
+  },
+  "app_labels": {
+    "phone": "Koaka Esimu", "dialer": "Koaka Esimu",
+    "contacts": "Abanto Bane",
+    "messages": "Amang'ana (SMS)", "messaging": "Amang'ana (SMS)",
+    "camera": "Ebicha", "gallery": "Ebicha Biane", "photos": "Ebicha Biane",
+    "settings": "Emebango", "calculator": "Kobara",
+    "clock": "Esaa", "calendar": "Ekalenda",
+    "files": "Ebitabu", "my files": "Ebitabu Biane", "file manager": "Ebitabu",
+    "music": "Chinyimbo", "fm radio": "Eredio", "radio": "Eredio",
+    "browser": "Intaneti", "chrome": "Intaneti",
+    "maps": "Eramani ya Enchera", "google maps": "Eramani ya Enchera",
+    "compass": "Ekeroreri kia Enchera",
+    "play store": "Eduka ya Apps",
+    "notes": "Amandiko", "recorder": "Konyora Omoerio",
+    "weather": "Embeo", "sim toolkit": "M-Pesa / SIM"
+  },
+  "days_of_week": ["Esabato", "Omokubio", "Okabere", "Ogatato", "Okane", "Ogatano", "Esabato Eng'ina"],
+  "phone_ui": {
+    "recent_calls": "Chisimu chia Ang'e",
+    "tab_all": "Chionsi",
+    "tab_missed": "Chitaakoretwe",
+    "tab_contacts": "Abanto Bane",
+    "tab_dial": "Aka Esimu",
+    "missed_label": "Esimu etaakoretwe",
+    "search_contact": "Riga omonto...",
+    "call_btn": "Aka Esimu",
+    "grant_perm": "Igora Esimu & Abanto"
+  }
+}
