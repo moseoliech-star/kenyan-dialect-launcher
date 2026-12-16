@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "dialect_id": "kikamba",
+    "display_name": "Kikamba (Akamba)",
+    "english_name": "Kamba",
+    "region_flavor": "eastern",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["ĩ", "ũ", "Ĩ", "Ũ", "ng'", "sy", "ny", "nz"],
+    "spacebar_label": "Kikamba",
+    "enter_label": "Tũma",
+    "quick_phrases": ["Ũvoo waku?", "Nĩ mũseo", "Nĩ mũvea mũno", "Twonane ũnĩ", "Nĩ nzĩanĩ"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Kũkũna Simũ",
+    "messages_sms": "Ũvoo (SMS)",
+    "camera": "Visa",
+    "gallery": "Visa Syakwa",
+    "settings": "Mĩvango",
+    "contacts": "Andũ Makwa",
+    "calculator": "Kũtala",
+    "clock": "Saa",
+    "torch": "Toosi",
+    "radio": "Letio",
+    "music": "Mbathi",
+    "browser": "Intaneti"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Mantha app vaa...",
+    "no_network": "Vaiĩ netiweki",
+    "battery_low": "Vetili nĩ ĩkũthela",
+    "charging": "Nĩ ĩkwĩkĩwa mwaki"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Ũvoo Kikamba Launcher",
+    "step_2_set_launcher": "Sakua Launcher Ĩĩ",
+    "step_3_enable_keyboard": "Vingũa Keyboard ya Kikamba"
+  },
+  "subscription_prompt": {
+    "title": "Ũtũmĩi wa Mwaka",
+    "price_label": "KSh 200 / Mwaka",
+    "cta_button": "Ĩva KSh 200"
+  },
+  "app_labels": {
+    "phone": "Kũkũna Simũ", "dialer": "Kũkũna Simũ",
+    "contacts": "Andũ Makwa",
+    "messages": "Ũvoo (SMS)", "messaging": "Ũvoo (SMS)",
+    "camera": "Visa", "gallery": "Visa Syakwa", "photos": "Visa Syakwa",
+    "settings": "Mĩvango", "calculator": "Kũtala",
+    "clock": "Saa", "calendar": "Kalenda",
+    "files": "Mavuku", "my files": "Mavuku Makwa", "file manager": "Mavuku",
+    "music": "Mbathi", "fm radio": "Letio", "radio": "Letio",
+    "browser": "Intaneti", "chrome": "Intaneti",
+    "maps": "Mũsolo wa Nzĩa", "google maps": "Mũsolo wa Nzĩa",
+    "compass": "Kĩonany'a kya Nzĩa",
+    "play store": "Ndũka ya Apps",
+    "notes": "Maandĩko", "recorder": "Kũkwata Wasya",
+    "weather": "Nzeve", "sim toolkit": "M-Pesa / SIM"
+  },
+  "days_of_week": ["Wakyumwa", "Wakwambĩlĩlya", "Wakelĩ", "Wakatatũ", "Wakana", "Wakatano", "Wathanthatũ"],
+  "phone_ui": {
+    "recent_calls": "Simũ sya Mĩtũkĩ",
+    "tab_all": "Syonthe",
+    "tab_missed": "Simũ Itakwatĩtwe",
+    "tab_contacts": "Andũ Makwa",
+    "tab_dial": "Kũna Simũ",
+    "missed_label": "Simũ ĩtakwatĩtwe",
+    "search_contact": "Mantha mũndũ...",
+    "call_btn": "Kũna Simũ",
+    "grant_perm": "Vingũa Simũ & Andũ"
+  }
+}
