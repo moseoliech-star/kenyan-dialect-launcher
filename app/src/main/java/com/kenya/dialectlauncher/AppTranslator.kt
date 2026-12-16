@@ -91,8 +91,13 @@ fun translateAppLabel(originalName: String, dialectId: String): String {
         "notes" to "Mandĩko", "recorder" to "Kũnyita Mũgambo",
         "weather" to "Rĩera", "sim toolkit" to "M-Pesa / SIM"
     )
+    val isDholuo = dialectId.equals("dholuo", true)
     val isKikuyu = dialectId.equals("kikuyu", true) || dialectId.equals("gikuyu", true)
-    val dict = if (isKikuyu) kikuyuMap else luoMap
+    val dict = when {
+        isDholuo -> luoMap
+        isKikuyu -> kikuyuMap
+        else -> emptyMap()
+    }
     return dict[key] ?: originalName
 }
 
