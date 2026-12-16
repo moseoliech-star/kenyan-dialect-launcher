@@ -1,0 +1,74 @@
+{
+  "meta": {
+    "dialect_id": "iteso",
+    "display_name": "Ateso (Iteso)",
+    "english_name": "Iteso",
+    "region_flavor": "lakeWestern",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["ŋ", "ny", "ch", "kw", "mw", "tw", "gw", "'"],
+    "spacebar_label": "Ateso",
+    "enter_label": "Kijuk",
+    "quick_phrases": ["Ijoga?", "Ejok noi", "Eyalama noi", "Kiwanyun moi", "Ajai orot"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Kiram Esimu",
+    "messages_sms": "Akiro (SMS)",
+    "camera": "Apicha",
+    "gallery": "Apichai Ka",
+    "settings": "Aitemonokin",
+    "contacts": "Itung'a Ka",
+    "calculator": "Kimar",
+    "clock": "Esaa",
+    "torch": "Etochi",
+    "radio": "Eredio",
+    "music": "Ikosio",
+    "browser": "Intaneti"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Kimo app ne...",
+    "no_network": "Emam netiweki",
+    "battery_low": "Ebetri ebeit adaun",
+    "charging": "Eipikakinitae akim"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Karibu Ateso Launcher",
+    "step_2_set_launcher": "Kiseu Launcher Na",
+    "step_3_enable_keyboard": "King'a Keyboard ka Ateso"
+  },
+  "subscription_prompt": {
+    "title": "Aswam na Ekaru",
+    "price_label": "KSh 200 / Ekaru",
+    "cta_button": "Kitach KSh 200"
+  },
+  "app_labels": {
+    "phone": "Kiram Esimu", "dialer": "Kiram Esimu",
+    "contacts": "Itung'a Ka",
+    "messages": "Akiro (SMS)", "messaging": "Akiro (SMS)",
+    "camera": "Apicha", "gallery": "Apichai Ka", "photos": "Apichai Ka",
+    "settings": "Aitemonokin", "calculator": "Kimar",
+    "clock": "Esaa", "calendar": "Ekalenda",
+    "files": "Iitabon", "my files": "Iitabon Ka", "file manager": "Iitabon",
+    "music": "Ikosio", "fm radio": "Eredio", "radio": "Eredio",
+    "browser": "Intaneti", "chrome": "Intaneti",
+    "maps": "Eramani ka Orot", "google maps": "Eramani ka Orot",
+    "compass": "Ekitodolunet ka Orot",
+    "play store": "Eduka ka Apps",
+    "notes": "Aiwadikaeta", "recorder": "Kikam Eporoto",
+    "weather": "Ekuwam", "sim toolkit": "M-Pesa / SIM"
+  },
+  "days_of_week": ["Esabiti", "Abaraza", "Aare", "Auni", "Aong'on", "Akany", "Akany-kape"],
+  "phone_ui": {
+    "recent_calls": "Isimui lu Api",
+    "tab_all": "Kere",
+    "tab_missed": "Nu Mam Ikamunitai",
+    "tab_contacts": "Itung'a Ka",
+    "tab_dial": "Kiram Esimu",
+    "missed_label": "Esimu mam ikamunitai",
+    "search_contact": "Kimo itung'anan...",
+    "call_btn": "Kiram Esimu",
+    "grant_perm": "King'a Esimu & Itung'a"
+  }
+}
+
