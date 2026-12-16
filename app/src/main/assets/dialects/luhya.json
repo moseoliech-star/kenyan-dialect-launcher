@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "dialect_id": "luhya",
+    "display_name": "Luhya (Abaluhya)",
+    "english_name": "Luhya",
+    "region_flavor": "lakeWestern",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["kh", "ts", "ny", "ng'", "sh", "mw", "fw", "'"],
+    "spacebar_label": "Luluhya",
+    "enter_label": "Ruma",
+    "quick_phrases": ["Mulembe?", "Mulembe muno", "Orio muno", "Khulolane muchiri", "Ndi munzira"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Khukhuuba Esimu",
+    "messages_sms": "Amakhuwa (SMS)",
+    "camera": "Ebifwanani",
+    "gallery": "Ebifwanani Bianje",
+    "settings": "Emipango",
+    "contacts": "Abandu Banje",
+    "calculator": "Khuubala",
+    "clock": "Esaa",
+    "torch": "Etochi",
+    "radio": "Eredio",
+    "music": "Tsinzimbo",
+    "browser": "Intaneti"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Yenya app hano...",
+    "no_network": "Mbulaho netiweki",
+    "battery_low": "Ebetri yakhweya",
+    "charging": "Yikhirwa omuliro"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Mulembe Luhya Launcher",
+    "step_2_set_launcher": "Tobola Launcher Yino",
+    "step_3_enable_keyboard": "Igula Keyboard ya Luluhya"
+  },
+  "subscription_prompt": {
+    "title": "Okhurumikhila khwa Omwika",
+    "price_label": "KSh 200 / Omwika",
+    "cta_button": "Runga KSh 200"
+  },
+  "app_labels": {
+    "phone": "Khukhuuba Esimu", "dialer": "Khukhuuba Esimu",
+    "contacts": "Abandu Banje",
+    "messages": "Amakhuwa (SMS)", "messaging": "Amakhuwa (SMS)",
+    "camera": "Ebifwanani", "gallery": "Ebifwanani Bianje", "photos": "Ebifwanani Bianje",
+    "settings": "Emipango", "calculator": "Khuubala",
+    "clock": "Esaa", "calendar": "Ekalenda",
+    "files": "Ebitabu", "my files": "Ebitabu Bianje", "file manager": "Ebitabu",
+    "music": "Tsinzimbo", "fm radio": "Eredio", "radio": "Eredio",
+    "browser": "Intaneti", "chrome": "Intaneti",
+    "maps": "Eramani ya Enzira", "google maps": "Eramani ya Enzira",
+    "compass": "Eshilolesi shia Enzira",
+    "play store": "Eduka ya Apps",
+    "notes": "Amandiko", "recorder": "Khukhwata Omwoyo",
+    "weather": "Embeho", "sim toolkit": "M-Pesa / SIM"
+  },
+  "days_of_week": ["Lwa Jumapili", "Lwa Okhuranga", "Lwa Khabili", "Lwa Khadatu", "Lwa Khane", "Lwa Kharano", "Lwa Khasasaba"],
+  "phone_ui": {
+    "recent_calls": "Tsisimu tsia Hano Hambi",
+    "tab_all": "Tsiosi",
+    "tab_missed": "Tsitakhuubilwe",
+    "tab_contacts": "Abandu Banje",
+    "tab_dial": "Khuuba Esimu",
+    "missed_label": "Esimu yitakhuubilwe",
+    "search_contact": "Yenya omundu...",
+    "call_btn": "Khuuba Esimu",
+    "grant_perm": "Igula Esimu & Abandu"
+  }
+}
