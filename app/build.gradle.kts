@@ -12,26 +12,9 @@ android {
         applicationId = "com.kenya.homedialect"
         minSdk = 24
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
-    }
-
-    flavorDimensions += "region"
-    productFlavors {
-        create("lakeWestern") {
-            dimension = "region"
-            applicationId = "com.kenya.homedialect"
-            versionNameSuffix = "-luo"
-            resValue("string", "app_name", "Luo Dialect")
-            buildConfigField("String", "DIALECT_FILE", "\"dialects/dholuo.json\"")
-        }
-        create("mountKenya") {
-            dimension = "region"
-            applicationId = "com.kenya.homedialect.gikuyu"
-            versionNameSuffix = "-gikuyu"
-            resValue("string", "app_name", "Gĩkũyũ Dialect")
-            buildConfigField("String", "DIALECT_FILE", "\"dialects/gikuyu.json\"")
-        }
+        versionCode = 2
+        versionName = "2.0"
+        resValue("string", "app_name", "Kenyan Dialect Launcher")
     }
 
     buildFeatures {
