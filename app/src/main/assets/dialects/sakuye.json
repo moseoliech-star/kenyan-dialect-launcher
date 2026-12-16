@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "dialect_id": "sakuye",
+    "display_name": "Afaan Sakuye (Sakuye)",
+    "english_name": "Sakuye",
+    "region_flavor": "northEastern",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["ch", "dh", "ny", "ph", "sh", "q", "x", "'"],
+    "spacebar_label": "Afaan Sakuye",
+    "enter_label": "Ergi",
+    "quick_phrases": ["Nagaa?", "Nagaa fayyaa", "Galatoomi guddaa", "Boru wal argina", "Karaa irra jira"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Bilbila",
+    "messages_sms": "Ergaa (SMS)",
+    "camera": "Kaameeraa",
+    "gallery": "Suuraawwan",
+    "settings": "Qindaa'ina",
+    "contacts": "Quunnamtii",
+    "calculator": "Herregduu",
+    "clock": "Sa'aatii",
+    "torch": "Toochii",
+    "radio": "Raadiyoo",
+    "music": "Sirba",
+    "browser": "Intarneetii"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "App asitti barbaadi...",
+    "no_network": "Neetworkiin hin jiru",
+    "battery_low": "Baatiriin dhumaa jira",
+    "charging": "Chaarjii gochaa jira"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Baga Nagaan Dhuftan Sakuye Launcher",
+    "step_2_set_launcher": "Launcher Kana Filadhu",
+    "step_3_enable_keyboard": "Keyboard Afaan Sakuye Bani"
+  },
+  "subscription_prompt": {
+    "title": "Itti Fayyadama Waggaa",
+    "price_label": "KSh 200 / Waggaatti",
+    "cta_button": "Kaffali KSh 200"
+  },
+  "app_labels": {
+    "phone": "Bilbila", "dialer": "Bilbila",
+    "contacts": "Quunnamtii",
+    "messages": "Ergaa (SMS)", "messaging": "Ergaa (SMS)",
+    "camera": "Kaameeraa", "gallery": "Suuraawwan", "photos": "Suuraawwan",
+    "settings": "Qindaa'ina", "calculator": "Herregduu",
+    "clock": "Sa'aatii", "calendar": "Kaalaandarii",
+    "files": "Faayiloota", "my files": "Faayiloota Koo", "file manager": "Faayiloota",
+    "music": "Sirba", "fm radio": "Raadiyoo", "radio": "Raadiyoo",
+    "browser": "Intarneetii", "chrome": "Intarneetii",
+    "maps": "Kaartaa Karaa", "google maps": "Kaartaa Karaa",
+    "compass": "Agarsiiftuu Karaa",
+    "play store": "Dukaana Apps",
+    "notes": "Yaadannoo", "recorder": "Waraabduu Sagalee",
+    "weather": "Haala Qilleensaa", "sim toolkit": "M-Pesa / SIM"
+  },
+  "days_of_week": ["Dilbata", "Wiixata", "Kibxata", "Roobii", "Kamisa", "Jimaata", "Sanbata"],
+  "phone_ui": {
+    "recent_calls": "Bilbila Dhihoo",
+    "tab_all": "Hunda",
+    "tab_missed": "Kan Darbe",
+    "tab_contacts": "Quunnamtii",
+    "tab_dial": "Bilbili",
+    "missed_label": "Bilbila darbe",
+    "search_contact": "Nama barbaadi...",
+    "call_btn": "Bilbili",
+    "grant_perm": "Bilbila & Quunnamtii Bani"
+  }
+}
