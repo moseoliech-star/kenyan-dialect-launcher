@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "dialect_id": "ksl",
+    "display_name": "KSL (Kenyan Sign Language)",
+    "english_name": "Kenyan Sign Language",
+    "region_flavor": "nairobi",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["HELLO", "THANK-YOU", "PLEASE", "YES", "NO", "WAIT", "ON-WAY", "CALL-VIDEO"],
+    "spacebar_label": "KSL Gloss",
+    "enter_label": "SEND",
+    "quick_phrases": ["HELLO HOW-YOU?", "ME FINE THANK-YOU", "PLEASE TEXT ME", "ME ON-WAY NOW", "VIDEO CALL PLEASE"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "VIDEO / CALL",
+    "messages_sms": "TEXT (SMS)",
+    "camera": "CAMERA",
+    "gallery": "PHOTOS",
+    "settings": "SETTINGS",
+    "contacts": "PEOPLE",
+    "calculator": "CALCULATOR",
+    "clock": "TIME",
+    "torch": "LIGHT",
+    "radio": "RADIO",
+    "music": "MUSIC",
+    "browser": "INTERNET"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "FIND APP HERE...",
+    "no_network": "NO NETWORK",
+    "battery_low": "BATTERY LOW",
+    "charging": "CHARGING NOW"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "WELCOME KSL LAUNCHER",
+    "step_2_set_launcher": "CHOOSE THIS LAUNCHER",
+    "step_3_enable_keyboard": "TURN ON KSL KEYBOARD"
+  },
+  "subscription_prompt": {
+    "title": "YEARLY ACCESS",
+    "price_label": "KSh 200 / YEAR",
+    "cta_button": "PAY KSh 200"
+  },
+  "app_labels": {
+    "phone": "VIDEO / CALL", "dialer": "VIDEO / CALL",
+    "contacts": "PEOPLE",
+    "messages": "TEXT (SMS)", "messaging": "TEXT (SMS)",
+    "camera": "CAMERA", "gallery": "PHOTOS", "photos": "PHOTOS",
+    "settings": "SETTINGS", "calculator": "CALCULATOR",
+    "clock": "TIME", "calendar": "CALENDAR",
+    "files": "FILES", "my files": "MY FILES", "file manager": "FILES",
+    "music": "MUSIC", "fm radio": "RADIO", "radio": "RADIO",
+    "browser": "INTERNET", "chrome": "INTERNET",
+    "maps": "MAP", "google maps": "MAP",
+    "compass": "COMPASS",
+    "play store": "APP STORE",
+    "notes": "NOTES", "recorder": "RECORDER",
+    "weather": "WEATHER", "sim toolkit": "M-PESA / SIM"
+  },
+  "days_of_week": ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"],
+  "phone_ui": {
+    "recent_calls": "RECENT CALLS",
+    "tab_all": "ALL",
+    "tab_missed": "MISSED",
+    "tab_contacts": "PEOPLE",
+    "tab_dial": "DIAL",
+    "missed_label": "MISSED CALL",
+    "search_contact": "FIND PERSON...",
+    "call_btn": "CALL",
+    "grant_perm": "ALLOW CALLS & PEOPLE"
+  }
+}
