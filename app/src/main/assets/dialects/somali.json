@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "dialect_id": "somali",
+    "display_name": "Af-Soomaali (Somali)",
+    "english_name": "Somali",
+    "region_flavor": "northEastern",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["kh", "sh", "dh", "gh", "q", "x", "c", "'"],
+    "spacebar_label": "Af-Soomaali",
+    "enter_label": "Dir",
+    "quick_phrases": ["Iska warran?", "Waan fiicanahay", "Mahadsanid", "Berri aan is aragno", "Waddada ayaan ku jiraa"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Wicitaan",
+    "messages_sms": "Farriimo (SMS)",
+    "camera": "Kaamiro",
+    "gallery": "Sawirrada",
+    "settings": "Dejinta",
+    "contacts": "Xiriirada",
+    "calculator": "Xisaabiye",
+    "clock": "Saacad",
+    "torch": "Toosh",
+    "radio": "Raadiye",
+    "music": "Heeso",
+    "browser": "Intarneet"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Ka raadi app halkan...",
+    "no_network": "Shabakad ma jirto",
+    "battery_low": "Batarigu wuu dhamaanayaa",
+    "charging": "Waa la dallacayaa"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Soo Dhawoow Af-Soomaali Launcher",
+    "step_2_set_launcher": "Dooro Launcher-kan",
+    "step_3_enable_keyboard": "Daar Keyboard-ka Af-Soomaaliga"
+  },
+  "subscription_prompt": {
+    "title": "Isticmaalka Sannadlaha",
+    "price_label": "KSh 200 / Sannadkii",
+    "cta_button": "Bixi KSh 200"
+  },
+  "app_labels": {
+    "phone": "Wicitaan", "dialer": "Wicitaan",
+    "contacts": "Xiriirada",
+    "messages": "Farriimo (SMS)", "messaging": "Farriimo (SMS)",
+    "camera": "Kaamiro", "gallery": "Sawirrada", "photos": "Sawirrada",
+    "settings": "Dejinta", "calculator": "Xisaabiye",
+    "clock": "Saacad", "calendar": "Kalandar",
+    "files": "Faylasha", "my files": "Faylashayda", "file manager": "Faylasha",
+    "music": "Heeso", "fm radio": "Raadiye", "radio": "Raadiye",
+    "browser": "Intarneet", "chrome": "Intarneet",
+    "maps": "Khariidad", "google maps": "Khariidad",
+    "compass": "Jiheeye",
+    "play store": "Dukaanka Apps",
+    "notes": "Qoraallo", "recorder": "Cod Duube",
+    "weather": "Cimilada", "sim toolkit": "M-Pesa / SIM"
+  },
+  "days_of_week": ["Axad", "Isniin", "Talaado", "Arbaco", "Khamiis", "Jimco", "Sabti"],
+  "phone_ui": {
+    "recent_calls": "Wicitaannada Dhaw",
+    "tab_all": "Dhammaan",
+    "tab_missed": "Kuwa la Seegay",
+    "tab_contacts": "Xiriirada",
+    "tab_dial": "Garaac",
+    "missed_label": "Wicitaan la seegay",
+    "search_contact": "Raadi qof...",
+    "call_btn": "Wac",
+    "grant_perm": "Fur Wicitaanka & Xiriirada"
+  }
+}
