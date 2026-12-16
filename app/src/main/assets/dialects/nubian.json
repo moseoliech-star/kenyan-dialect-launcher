@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "dialect_id": "nubian",
+    "display_name": "Kinubi (Nubian)",
+    "english_name": "Nubian",
+    "region_flavor": "nairobi",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["ny", "ch", "sh", "kh", "gh", "aa", "ee", "'"],
+    "spacebar_label": "Kinubi",
+    "enter_label": "Wadi",
+    "quick_phrases": ["Kef halek?", "Kweis shedid", "Shukran ketir", "Netshafu bukra", "Ana fi sikka"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Dugu Simu",
+    "messages_sms": "Jawab (SMS)",
+    "camera": "Kamera",
+    "gallery": "Sura Tai",
+    "settings": "Tartib",
+    "contacts": "Nas Tai",
+    "calculator": "Hisab",
+    "clock": "Saa",
+    "torch": "Tochi",
+    "radio": "Redio",
+    "music": "Gina",
+    "browser": "Intaneti"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Fetish app hena...",
+    "no_network": "Mafi netiweki",
+    "battery_low": "Betri khele",
+    "charging": "Fi nar"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Marhaba Kinubi Launcher",
+    "step_2_set_launcher": "Akhtar Launcher De",
+    "step_3_enable_keyboard": "Aftah Keyboard ta Kinubi"
+  },
+  "subscription_prompt": {
+    "title": "Istimal ta Sena",
+    "price_label": "KSh 200 / Sena",
+    "cta_button": "Idfa KSh 200"
+  },
+  "app_labels": {
+    "phone": "Dugu Simu", "dialer": "Dugu Simu",
+    "contacts": "Nas Tai",
+    "messages": "Jawab (SMS)", "messaging": "Jawab (SMS)",
+    "camera": "Kamera", "gallery": "Sura Tai", "photos": "Sura Tai",
+    "settings": "Tartib", "calculator": "Hisab",
+    "clock": "Saa", "calendar": "Kalenda",
+    "files": "Kitab", "my files": "Kitab Tai", "file manager": "Kitab",
+    "music": "Gina", "fm radio": "Redio", "radio": "Redio",
+    "browser": "Intaneti", "chrome": "Intaneti",
+    "maps": "Kharita ta Sikka", "google maps": "Kharita ta Sikka",
+    "compass": "Dira ta Sikka",
+    "play store": "Dukan ta Apps",
+    "notes": "Kataba", "recorder": "Amsuk His",
+    "weather": "Hawa", "sim toolkit": "M-Pesa / SIM"
+  },
+  "days_of_week": ["Yom el Ahad", "Yom el Itnen", "Yom el Talata", "Yom el Arba", "Yom el Khamis", "Yom el Juma", "Yom el Sabit"],
+  "phone_ui": {
+    "recent_calls": "Simu ta Garib",
+    "tab_all": "Kulu",
+    "tab_missed": "Ma Amsuku",
+    "tab_contacts": "Nas Tai",
+    "tab_dial": "Dugu Simu",
+    "missed_label": "Simu ma amsuku",
+    "search_contact": "Fetish zol...",
+    "call_btn": "Dugu Simu",
+    "grant_perm": "Aftah Simu & Nas"
+  }
+}
