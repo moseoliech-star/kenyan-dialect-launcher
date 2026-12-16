@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "dialect_id": "kiembu",
+    "display_name": "Kĩembu (Aembu)",
+    "english_name": "Embu",
+    "region_flavor": "mountKenya",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["ĩ", "ũ", "Ĩ", "Ũ", "ng'", "th", "ny", "mb"],
+    "spacebar_label": "Kĩembu",
+    "enter_label": "Tũma",
+    "quick_phrases": ["Ũhoro waku?", "Nĩ mwega", "Nĩ wega mũno", "Twonane rũciũ", "Ndĩ njĩra-inĩ"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Kũhũũra Thimũ",
+    "messages_sms": "Ndũmĩrĩri (SMS)",
+    "camera": "Mbica",
+    "gallery": "Mbica Ciakwa",
+    "settings": "Mĩbango",
+    "contacts": "Andũ Akwa",
+    "calculator": "Gũtara",
+    "clock": "Thaa",
+    "torch": "Tooci",
+    "radio": "Redio",
+    "music": "Nyĩmbo",
+    "browser": "Intaneti"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Caria app haha...",
+    "no_network": "Gũtirĩ netiweki",
+    "battery_low": "Betri nĩ ĩrathira",
+    "charging": "Nĩ ĩrekĩrwa mwaki"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Karibũ Kĩembu Launcher",
+    "step_2_set_launcher": "Thũũra Launcher Ĩno",
+    "step_3_enable_keyboard": "Hingũra Keyboard ya Kĩembu"
+  },
+  "subscription_prompt": {
+    "title": "Ũtũmĩri wa Mwaka",
+    "price_label": "KSh 200 / Mwaka",
+    "cta_button": "Rĩha KSh 200"
+  },
+  "app_labels": {
+    "phone": "Kũhũũra Thimũ", "dialer": "Kũhũũra Thimũ",
+    "contacts": "Andũ Akwa",
+    "messages": "Ndũmĩrĩri (SMS)", "messaging": "Ndũmĩrĩri (SMS)",
+    "camera": "Mbica", "gallery": "Mbica Ciakwa", "photos": "Mbica Ciakwa",
+    "settings": "Mĩbango", "calculator": "Gũtara",
+    "clock": "Thaa", "calendar": "Karenda",
+    "files": "Mabuku", "my files": "Mabuku Makwa", "file manager": "Mabuku",
+    "music": "Nyĩmbo", "fm radio": "Redio", "radio": "Redio",
+    "browser": "Intaneti", "chrome": "Intaneti",
+    "maps": "Mũcoro wa Njĩra", "google maps": "Mũcoro wa Njĩra",
+    "compass": "Kĩonereria kĩa Njĩra",
+    "play store": "Ndũka ya Apps",
+    "notes": "Mandĩko", "recorder": "Kũnyita Mũgambo",
+    "weather": "Rĩera", "sim toolkit": "M-Pesa / SIM"
+  },
+  "days_of_week": ["Kĩũmĩa", "Wambere", "Wakerĩ", "Wagatathũ", "Wagatano", "Wagatandatũ", "Njuuma"],
+  "phone_ui": {
+    "recent_calls": "Thimũ cia Ica Ikuhĩ",
+    "tab_all": "Ciothe",
+    "tab_missed": "Thimũ Itahũrĩtwo",
+    "tab_contacts": "Andũ Akwa",
+    "tab_dial": "Hũũra Thimũ",
+    "missed_label": "Thimũ ĩtahũrĩtwo",
+    "search_contact": "Caria mũndũ...",
+    "call_btn": "Hũũra Thimũ",
+    "grant_perm": "Hingũra Thimũ & Andũ"
+  }
+}
