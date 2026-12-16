@@ -35,7 +35,7 @@ import java.text.SimpleDateFormat
 import java.util.*
 
 data class CallItem(val name: String, val number: String, val type: Int, val time: String)
-data class ContactItem(val name: String, val number: String)
+data class ContactItem(val id: Long, val lookupKey: String, val name: String, val number: String)
 @Composable
 fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     val context = LocalContext.current
@@ -56,7 +56,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     var dial by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
     var selectedNumber by remember { mutableStateOf<String?>(null) }
-    var selectedIsSaved by remember { mutableStateOf(true) }
+    var selectedContact by remember { mutableStateOf<ContactItem?>(null) }
     val perms = arrayOf(
         Manifest.permission.READ_CALL_LOG,
         Manifest.permission.READ_CONTACTS,
@@ -78,7 +78,9 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     LaunchedEffect(Unit) { if (!ok) launcher.launch(perms) }
     val logs = remember(ok) { if (ok) fetchCallLogs(context) else emptyList() }
     val contacts = remember(ok) { if (ok) fetchContacts(context) else emptyList() }
-    val savedDigits = remember(contacts) { contacts.map { normalizeKenyanDigits(it.number) }.toSet() }
+    val contactsByDigits = remember(contacts) {
+        contacts.associateBy { normalizeKenyanDigits(it.number) }
+    }
     val filtered = remember(query, contacts) {
         if (query.isBlank()) contacts
         else contacts.filter { it.name.contains(query, true) || it.number.contains(query, true) }
@@ -94,7 +96,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                     IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, null) }
                     Text(titleRecent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
-                IconButton(onClick = { selectedNumber = dial; selectedIsSaved = false }) {
+                IconButton(onClick = { selectedNumber = dial; selectedContact = null }) {
                     Icon(Icons.Default.PersonAdd, "Save Number", tint = Color(0xFF1B5E20))
                 }
             }
@@ -115,23 +117,33 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                     LazyColumn(Modifier.weight(1f)) {
                         items(items) { c ->
                             val missed = c.type == CallLog.Calls.MISSED_TYPE
-                            val isSaved = c.name.isNotBlank() || normalizeKenyanDigits(c.number) in savedDigits
+                            val matchedContact = contactsByDigits[normalizeKenyanDigits(c.number)]
+                            val resolvedName = matchedContact?.name ?: c.name
+                            val isSaved = matchedContact != null || c.name.isNotBlank()
+                            val primaryTitle = if (isSaved) resolvedName else c.number
+                            val subLine = when {
+                                missed && isSaved -> "$missedLabel • ${c.time}"
+                                missed -> "$missedLabel • ${c.number} • ${c.time}"
+                                isSaved -> c.time
+                                else -> "${c.number} • ${c.time}"
+                            }
                             ListItem(
                                 headlineContent = {
                                     Text(
-                                        c.name.ifBlank { c.number },
+                                        primaryTitle,
                                         color = if (missed) Color(0xFFD32F2F) else Color.Black,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 },
-                                supportingContent = {
-                                    Text(if (missed) "$missedLabel • ${c.time}" else "${c.number} • ${c.time}")
-                                },
+                                supportingContent = { Text(subLine) },
                                 leadingContent = { Icon(if (missed) Icons.Default.CallMissed else Icons.Default.Call, null, tint = if (missed) Color(0xFFD32F2F) else Color(0xFF2E7D32)) },
                                 trailingContent = {
                                     IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, "Call", tint = Color(0xFF1B5E20)) }
                                 },
-                                modifier = Modifier.clickable { selectedNumber = c.number; selectedIsSaved = isSaved }
+                                modifier = Modifier.clickable {
+                                    selectedNumber = c.number
+                                    selectedContact = matchedContact
+                                }
                             )
                             HorizontalDivider()
                         }
@@ -158,7 +170,10 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                                 trailingContent = {
                                     IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, "Call", tint = Color(0xFF1B5E20)) }
                                 },
-                                modifier = Modifier.clickable { selectedNumber = c.number; selectedIsSaved = true }
+                                modifier = Modifier.clickable {
+                                    selectedNumber = c.number
+                                    selectedContact = c
+                                }
                             )
                             HorizontalDivider()
                         }
@@ -197,7 +212,10 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                     Spacer(Modifier.height(12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (dial.isNotEmpty()) {
-                            IconButton(onClick = { selectedNumber = dial; selectedIsSaved = normalizeKenyanDigits(dial) in savedDigits }) {
+                            IconButton(onClick = {
+                                selectedNumber = dial
+                                selectedContact = contactsByDigits[normalizeKenyanDigits(dial)]
+                            }) {
                                 Icon(Icons.Default.MoreVert, "Options", tint = Color(0xFF1976D2))
                             }
                         }
@@ -221,13 +239,13 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
         NumberActionDialog(
             context = context,
             number = target,
-            isSaved = selectedIsSaved,
+            existingContact = selectedContact,
             isKikuyu = isKikuyu,
             onCopy = {
                 clipboard.setText(AnnotatedString(target))
                 Toast.makeText(context, "Copied: $target", Toast.LENGTH_SHORT).show()
             },
-            onDismiss = { selectedNumber = null }
+            onDismiss = { selectedNumber = null; selectedContact = null }
         )
     }
 }
@@ -235,7 +253,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
 fun NumberActionDialog(
     context: Context,
     number: String,
-    isSaved: Boolean,
+    existingContact: ContactItem?,
     isKikuyu: Boolean,
     onCopy: () -> Unit,
     onDismiss: () -> Unit
@@ -249,7 +267,9 @@ fun NumberActionDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(number.ifBlank { if (isKikuyu) "Namba Njerũ" else "Namba Manyien" }) },
+        title = {
+            Text(existingContact?.name ?: number.ifBlank { if (isKikuyu) "Namba Njerũ" else "Namba Manyien" })
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (number.isNotBlank()) {
@@ -266,7 +286,14 @@ fun NumberActionDialog(
                         Text("WhatsApp Business")
                     }
                 }
-                if (!isSaved) {
+                if (existingContact != null) {
+                    Button(
+                        onClick = { editExistingContact(context, existingContact); onDismiss() },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(if (isKikuyu) "Harĩria Mũndũ (Edit Contact)" else "Los Ng'ato (Edit Contact)")
+                    }
+                } else {
                     Box(Modifier.fillMaxWidth()) {
                         Button(onClick = { accountMenuOpen = true }, modifier = Modifier.fillMaxWidth()) {
                             Text(if (isKikuyu) "Iga Namba (Save to Gmail / Phone)" else "Kan Namba (Save to Gmail / Phone)")
@@ -330,6 +357,15 @@ fun saveNewContact(context: Context, number: String, gmailAccount: String?) {
     runCatching { context.startActivity(intent) }
 }
 
+fun editExistingContact(context: Context, contact: ContactItem) {
+    val lookupUri = ContactsContract.Contacts.getLookupUri(contact.id, contact.lookupKey)
+    val editIntent = Intent(Intent.ACTION_EDIT).apply {
+        setDataAndType(lookupUri, ContactsContract.Contacts.CONTENT_ITEM_TYPE)
+        putExtra("finishActivityOnSaveCompleted", true)
+    }
+    runCatching { context.startActivity(editIntent) }
+}
+
 fun fetchCallLogs(context: Context): List<CallItem> {
     val list = mutableListOf<CallItem>()
     val fmt = SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault())
@@ -353,12 +389,20 @@ fun fetchContacts(context: Context): List<ContactItem> {
     runCatching {
         context.contentResolver.query(
             ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-            arrayOf(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER),
+            arrayOf(
+                ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
+                ContactsContract.CommonDataKinds.Phone.LOOKUP_KEY,
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                ContactsContract.CommonDataKinds.Phone.NUMBER
+            ),
             null, null, "${ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME} ASC"
         )?.use { c ->
             while (c.moveToNext()) {
-                val n = c.getString(0) ?: continue; val num = c.getString(1) ?: continue
-                if (seen.add("$n|$num")) list.add(ContactItem(n, num))
+                val id = c.getLong(0)
+                val lookup = c.getString(1) ?: ""
+                val n = c.getString(2) ?: continue
+                val num = c.getString(3) ?: continue
+                if (seen.add("$n|$num")) list.add(ContactItem(id, lookup, n, num))
             }
         }
     }
