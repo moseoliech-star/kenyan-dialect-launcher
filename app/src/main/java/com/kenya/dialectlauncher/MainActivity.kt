@@ -68,6 +68,10 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     val activePack = dialects.find { it.meta.dialect_id == savedId } ?: dialects.firstOrNull()
     val activeId = activePack?.meta?.dialect_id ?: "dholuo"
 
+    LaunchedEffect(Unit) { BillingManager.init(context) }
+    val isSubscribed by BillingManager.isSubscribed.collectAsState()
+    var trialExpired by remember { mutableStateOf(BillingManager.isTrialExpired(context)) }
+
     var searchQuery by remember { mutableStateOf("") }
     var showSetupDialog by remember { mutableStateOf(false) }
     var showPhoneScreen by remember { mutableStateOf(false) }
@@ -84,11 +88,12 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         if (uri != null) customWallpaper = saveWallpaperFromUri(context, uri)
     }
 
-    LaunchedEffect(activeId) {
+    LaunchedEffect(activeId, isSubscribed) {
         while (true) {
             val now = Date()
             currentTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now)
             currentDate = formatDialectDate(now, activeId)
+            trialExpired = !isSubscribed && BillingManager.remainingTrialMillis(context) <= 0L
             delay(15_000L)
         }
     }
@@ -113,7 +118,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         }
     }
 
-    if (showPhoneScreen) {
+    if (showPhoneScreen && !trialExpired) {
         BackHandler { showPhoneScreen = false }
         DialectPhoneScreen(dialectId = activeId) { showPhoneScreen = false }
         return
@@ -395,7 +400,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             dismissButton = { TextButton(onClick = { pinDialogApp = null }) { Text("Cancel") } }
         )
     }
-
     if (showSetupDialog) {
         var dialectFilter by remember { mutableStateOf("") }
         val filteredDialects = remember(dialectFilter, dialects) {
@@ -414,7 +418,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                         trailingIcon = { if (dialectFilter.isNotEmpty()) IconButton(onClick = { dialectFilter = "" }) { Icon(Icons.Default.Clear, null) } },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.heightIn(max = 210.dp).verticalScroll(rememberScrollState())) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState())) {
                         filteredDialects.forEach { d ->
                             val selected = d.meta.dialect_id == activePack?.meta?.dialect_id
                             OutlinedButton(
@@ -446,6 +450,10 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             },
             confirmButton = { TextButton(onClick = { showSetupDialog = false }) { Text("OK") } }
         )
+    }
+
+    if (trialExpired) {
+        SubscriptionPaywallDialog(activePack = activePack)
     }
 }
 
