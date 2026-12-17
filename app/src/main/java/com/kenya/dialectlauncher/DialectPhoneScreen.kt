@@ -34,7 +34,7 @@ import androidx.core.content.ContextCompat
 import java.text.SimpleDateFormat
 import java.util.*
 
-data class CallItem(val name: String, val number: String, val type: Int, val time: String)
+data class CallItem(val id: Long, val name: String, val number: String, val type: Int, val time: String)
 data class ContactItem(val id: Long, val lookupKey: String, val name: String, val number: String)
 @Composable
 fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
@@ -60,29 +60,37 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     var tab by remember { mutableIntStateOf(0) }
     var dial by remember { mutableStateOf("") }
     var query by remember { mutableStateOf("") }
+    var refreshTrigger by remember { mutableIntStateOf(0) }
     var selectedNumber by remember { mutableStateOf<String?>(null) }
     var selectedContact by remember { mutableStateOf<ContactItem?>(null) }
+    var selectedCallLog by remember { mutableStateOf<CallItem?>(null) }
+    var confirmClearLogs by remember { mutableStateOf(false) }
+
     val perms = arrayOf(
         Manifest.permission.READ_CALL_LOG,
+        Manifest.permission.WRITE_CALL_LOG,
         Manifest.permission.READ_CONTACTS,
+        Manifest.permission.WRITE_CONTACTS,
         Manifest.permission.CALL_PHONE,
         Manifest.permission.GET_ACCOUNTS
     )
     var ok by remember {
-        mutableStateOf(perms.take(2).all {
+        mutableStateOf(listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS).all {
             ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
         })
     }
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { r ->
-        ok = perms.take(2).all { r[it] == true ||
-            ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+        ok = listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS).all {
+            r[it] == true || ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+        }
+        refreshTrigger++
     }
 
     LaunchedEffect(Unit) { if (!ok) launcher.launch(perms) }
-    val logs = remember(ok) { if (ok) fetchCallLogs(context) else emptyList() }
-    val contacts = remember(ok) { if (ok) fetchContacts(context) else emptyList() }
+    val logs = remember(ok, refreshTrigger) { if (ok) fetchCallLogs(context) else emptyList() }
+    val contacts = remember(ok, refreshTrigger) { if (ok) fetchContacts(context) else emptyList() }
     val contactsByDigits = remember(contacts) {
         contacts.associateBy { normalizeKenyanDigits(it.number) }
     }
@@ -101,8 +109,19 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                     IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, null) }
                     Text(titleRecent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 }
-                IconButton(onClick = { selectedNumber = dial; selectedContact = null }) {
-                    Icon(Icons.Default.PersonAdd, "Save Number", tint = Color(0xFF1B5E20))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if ((tab == 0 || tab == 1) && logs.isNotEmpty()) {
+                        IconButton(onClick = { confirmClearLogs = true }) {
+                            Icon(Icons.Default.DeleteSweep, "Clear Call Logs", tint = Color(0xFFD32F2F))
+                        }
+                    }
+                    IconButton(onClick = {
+                        selectedNumber = dial
+                        selectedContact = null
+                        selectedCallLog = null
+                    }) {
+                        Icon(Icons.Default.PersonAdd, "Save Number", tint = Color(0xFF1B5E20))
+                    }
                 }
             }
             ScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
@@ -124,7 +143,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                 0, 1 -> {
                     val items = if (tab == 1) logs.filter { it.type == CallLog.Calls.MISSED_TYPE } else logs
                     LazyColumn(Modifier.weight(1f)) {
-                        items(items) { c ->
+                        items(items, key = { it.id }) { c ->
                             val missed = c.type == CallLog.Calls.MISSED_TYPE
                             val matchedContact = contactsByDigits[normalizeKenyanDigits(c.number)]
                             val resolvedName = matchedContact?.name ?: c.name
@@ -152,6 +171,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                                 modifier = Modifier.clickable {
                                     selectedNumber = c.number
                                     selectedContact = matchedContact
+                                    selectedCallLog = c
                                 }
                             )
                             HorizontalDivider()
@@ -167,7 +187,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                     LazyColumn(Modifier.weight(1f)) {
-                        items(filtered) { c ->
+                        items(filtered, key = { "${it.id}|${it.number}" }) { c ->
                             ListItem(
                                 headlineContent = { Text(c.name, fontWeight = FontWeight.SemiBold) },
                                 supportingContent = { Text(c.number) },
@@ -182,6 +202,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                                 modifier = Modifier.clickable {
                                     selectedNumber = c.number
                                     selectedContact = c
+                                    selectedCallLog = null
                                 }
                             )
                             HorizontalDivider()
@@ -224,6 +245,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                             IconButton(onClick = {
                                 selectedNumber = dial
                                 selectedContact = contactsByDigits[normalizeKenyanDigits(dial)]
+                                selectedCallLog = null
                             }) {
                                 Icon(Icons.Default.MoreVert, "Options", tint = Color(0xFF1976D2))
                             }
@@ -244,17 +266,39 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
         }
     }
 
+    if (confirmClearLogs) {
+        AlertDialog(
+            onDismissRequest = { confirmClearLogs = false },
+            title = { Text(when { isKikuyu -> "Tharia Thimũ Ciothe?"; isDholuo -> "Ruch Simu Duto?"; else -> "Clear All Call Logs?" }) },
+            text = { Text("This will remove all call history entries from your phone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    clearAllCallLogs(context)
+                    confirmClearLogs = false
+                    refreshTrigger++
+                }) { Text("Clear All", color = Color(0xFFD32F2F)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmClearLogs = false }) { Text("Cancel") } }
+        )
+    }
+
     selectedNumber?.let { target ->
         NumberActionDialog(
             context = context,
             number = target,
             existingContact = selectedContact,
+            callLogItem = selectedCallLog,
             dialectId = dialectId,
             onCopy = {
                 clipboard.setText(AnnotatedString(target))
                 Toast.makeText(context, "Copied: $target", Toast.LENGTH_SHORT).show()
             },
-            onDismiss = { selectedNumber = null; selectedContact = null }
+            onDeleted = { refreshTrigger++ },
+            onDismiss = {
+                selectedNumber = null
+                selectedContact = null
+                selectedCallLog = null
+            }
         )
     }
 }
@@ -263,8 +307,10 @@ fun NumberActionDialog(
     context: Context,
     number: String,
     existingContact: ContactItem?,
+    callLogItem: CallItem?,
     dialectId: String,
     onCopy: () -> Unit,
+    onDeleted: () -> Unit,
     onDismiss: () -> Unit
 ) {
     val isDholuo = dialectId.equals("dholuo", true)
@@ -275,6 +321,8 @@ fun NumberActionDialog(
     val copyLabel = when { isKikuyu -> "Kobia Namba (Copy)"; isDholuo -> "Kop Namba (Copy)"; else -> "Copy Number" }
     val editLabel = when { isKikuyu -> "Harĩria Mũndũ (Edit Contact)"; isDholuo -> "Los Ng'ato (Edit Contact)"; else -> "Edit Contact" }
     val saveLabel = when { isKikuyu -> "Iga Namba (Save Contact)"; isDholuo -> "Kan Namba (Save Contact)"; else -> "Save Contact" }
+    val delContactLabel = when { isKikuyu -> "Tharia Mũndũ (Delete Contact)"; isDholuo -> "Ruch Ng'ato (Delete Contact)"; else -> "Delete Contact" }
+    val delLogLabel = when { isKikuyu -> "Tharia Thimũ Ĩno (Delete Log)"; isDholuo -> "Ruch Simu Ni (Delete Log)"; else -> "Delete Call Log" }
     val newNumTitle = when { isKikuyu -> "Namba Njerũ"; isDholuo -> "Namba Manyien"; else -> "New Number" }
 
     val googleAccounts = remember {
@@ -283,6 +331,25 @@ fun NumberActionDialog(
         }.getOrDefault(emptyList())
     }
     var accountMenuOpen by remember { mutableStateOf(false) }
+    var confirmDeleteContact by remember { mutableStateOf(false) }
+
+    if (confirmDeleteContact && existingContact != null) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteContact = false },
+            title = { Text(delContactLabel) },
+            text = { Text("Delete ${existingContact.name} from your contacts?") },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteExistingContact(context, existingContact)
+                    confirmDeleteContact = false
+                    onDeleted()
+                    onDismiss()
+                }) { Text("Delete", color = Color(0xFFD32F2F)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDeleteContact = false }) { Text("Cancel") } }
+        )
+        return
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -312,6 +379,16 @@ fun NumberActionDialog(
                     ) {
                         Text(editLabel)
                     }
+                    OutlinedButton(
+                        onClick = { confirmDeleteContact = true },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFD32F2F)),
+                        border = BorderStroke(1.dp, Color(0xFFD32F2F)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Delete, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(delContactLabel)
+                    }
                 } else {
                     Box(Modifier.fillMaxWidth()) {
                         Button(onClick = { accountMenuOpen = true }, modifier = Modifier.fillMaxWidth()) {
@@ -331,12 +408,27 @@ fun NumberActionDialog(
                         }
                     }
                 }
+                if (callLogItem != null) {
+                    OutlinedButton(
+                        onClick = {
+                            deleteSingleCallLog(context, callLogItem.id)
+                            onDeleted()
+                            onDismiss()
+                        },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFD32F2F)),
+                        border = BorderStroke(1.dp, Color(0xFFD32F2F)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.DeleteOutline, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(delLogLabel)
+                    }
+                }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
 }
-
 fun normalizeKenyanDigits(number: String): String {
     val digits = number.filter { it.isDigit() }
     return when {
@@ -385,17 +477,37 @@ fun editExistingContact(context: Context, contact: ContactItem) {
     runCatching { context.startActivity(editIntent) }
 }
 
+fun deleteExistingContact(context: Context, contact: ContactItem) {
+    val lookupUri = ContactsContract.Contacts.getLookupUri(contact.id, contact.lookupKey)
+    val ok = runCatching { context.contentResolver.delete(lookupUri, null, null) > 0 }.getOrDefault(false)
+    Toast.makeText(context, if (ok) "Deleted ${contact.name}" else "Allow Contacts permission to delete", Toast.LENGTH_SHORT).show()
+}
+
+fun deleteSingleCallLog(context: Context, logId: Long) {
+    val ok = runCatching {
+        context.contentResolver.delete(CallLog.Calls.CONTENT_URI, "${CallLog.Calls._ID} = ?", arrayOf(logId.toString())) > 0
+    }.getOrDefault(false)
+    Toast.makeText(context, if (ok) "Call log deleted" else "Allow Call Log permission to delete", Toast.LENGTH_SHORT).show()
+}
+
+fun clearAllCallLogs(context: Context) {
+    val ok = runCatching {
+        context.contentResolver.delete(CallLog.Calls.CONTENT_URI, null, null) >= 0
+    }.getOrDefault(false)
+    Toast.makeText(context, if (ok) "Call logs cleared" else "Allow Call Log permission to clear", Toast.LENGTH_SHORT).show()
+}
+
 fun fetchCallLogs(context: Context): List<CallItem> {
     val list = mutableListOf<CallItem>()
     val fmt = SimpleDateFormat("dd MMM, HH:mm", Locale.getDefault())
     runCatching {
         context.contentResolver.query(
             CallLog.Calls.CONTENT_URI,
-            arrayOf(CallLog.Calls.CACHED_NAME, CallLog.Calls.NUMBER, CallLog.Calls.TYPE, CallLog.Calls.DATE),
+            arrayOf(CallLog.Calls._ID, CallLog.Calls.CACHED_NAME, CallLog.Calls.NUMBER, CallLog.Calls.TYPE, CallLog.Calls.DATE),
             null, null, "${CallLog.Calls.DATE} DESC"
         )?.use { c ->
             while (c.moveToNext() && list.size < 60) {
-                list.add(CallItem(c.getString(0) ?: "", c.getString(1) ?: "", c.getInt(2), fmt.format(Date(c.getLong(3)))))
+                list.add(CallItem(c.getLong(0), c.getString(1) ?: "", c.getString(2) ?: "", c.getInt(3), fmt.format(Date(c.getLong(4)))))
             }
         }
     }
