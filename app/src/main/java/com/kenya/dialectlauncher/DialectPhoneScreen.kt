@@ -36,6 +36,42 @@ import java.util.*
 
 data class CallItem(val id: Long, val name: String, val number: String, val type: Int, val time: String)
 data class ContactItem(val id: Long, val lookupKey: String, val name: String, val number: String)
+data class PhoneActionLabels(
+    val copy: String,
+    val sms: String,
+    val editContact: String,
+    val saveContact: String,
+    val deleteContact: String,
+    val deleteLog: String,
+    val clearAllTitle: String,
+    val newNumber: String
+)
+fun getPhoneActionLabels(dialectId: String): PhoneActionLabels {
+    val id = dialectId.lowercase()
+    val rawSms = DialectRepository.getPack(dialectId)?.launcher_tiles?.get("messages_sms")
+        ?.replace("(SMS)", "", ignoreCase = true)
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+
+    return when (id) {
+        "dholuo" -> PhoneActionLabels("Kop Namba", rawSms ?: "Ote", "Los Ng'ato", "Kan Namba", "Ruch Ng'ato", "Ruch Simu Ni", "Ruch Simu Duto?", "Namba Manyien")
+        "gikuyu", "kikuyu", "kiembu", "mbeere" -> PhoneActionLabels("Kobia Namba", rawSms ?: "Ndeto", "Harĩria Mũndũ", "Iga Namba", "Tharia Mũndũ", "Tharia Thimũ Ĩno", "Tharia Thimũ Ciothe?", "Namba Njerũ")
+        "kimeru", "tharaka" -> PhoneActionLabels("Kobia Namba", rawSms ?: "Nteto", "Thondeka Mũntũ", "Ĩka Namba", "Tharia Mũntũ", "Tharia Thimũ Ĩno", "Tharia Thimũ Cionthe?", "Namba Njĩrũ")
+        "kikamba" -> PhoneActionLabels("Kovia Namba", rawSms ?: "Ũtũmani", "Seũvya Mũndũ", "Ia Namba", "Vuta Mũndũ", "Vuta Simũ Ĩno", "Vuta Simũ Syonthe?", "Namba Nzaũ")
+        "kalenjin", "pokot", "ogiek" -> PhoneActionLabels("Kop Namba", rawSms ?: "Ng'alek", "Yai Chiito", "Konor Namba", "Iste Chiito", "Iste Simoit Ni", "Iste Simoisiek Tugul?", "Namba Ne Leel")
+        "luhya", "suba" -> PhoneActionLabels("Kopia Esinamba", rawSms ?: "Amakhuwa", "Lunjia Omundu", "Bikha Esinamba", "Sasia Omundu", "Sasia Esimu Yino", "Sasia Tsisimu Tsiosi?", "Esinamba Imbia")
+        "ekegusii", "kuria" -> PhoneActionLabels("Kobia Enamba", rawSms ?: "Amang'ana", "Rwania Omonto", "Beka Enamba", "Saria Omonto", "Saria Esimu Eye", "Saria Chisimu Chionsi?", "Enamba Enyia")
+        "sheng" -> PhoneActionLabels("Kop Namba", rawSms ?: "Rada", "Edit Bazenga", "Save Bazenga", "Toa Bazenga", "Toa Gwara Hii", "Toa Ma-Gwara Zote?", "Namba Mpya")
+        "swahili", "mijikenda", "taita", "bajuni", "pokomo", "taveta", "makonde", "dahalo" -> PhoneActionLabels("Nakili Namba", rawSms ?: "Ujumbe", "Hariri Jina", "Hifadhi Namba", "Futa Jina", "Futa Simu Hii", "Futa Simu Zote?", "Namba Mpya")
+        "maasai", "samburu", "ilchamus", "elmolo", "yaaku" -> PhoneActionLabels("Iput Enamba", rawSms ?: "Ilomon", "Itodol Oltung'ani", "Isuj Enamba", "Iwuang'ie Oltung'ani", "Iwuang'ie Esimu Ena", "Iwuang'ie Isimui Pookin?", "Enamba Ng'ejuk")
+        "somali", "rendille", "boni", "dasenach" -> PhoneActionLabels("Koobi Lambarka", rawSms ?: "Farriimo", "Wax ka Beddel Qofka", "Kaydi Lambarka", "Tirtir Qofka", "Tirtir Wicitaankan", "Tirtir Dhammaan Wicitaannada?", "Lambar Cusub")
+        "borana", "gabra", "orma", "sakuye", "burji", "waata", "wayyu" -> PhoneActionLabels("Lakkoofsa Koppii Godhi", rawSms ?: "Ergaa", "Nama Sirreessi", "Lakkoofsa Olkaa'i", "Nama Haqi", "Bilbila Kana Haqi", "Bilbila Hunda Haqi?", "Lakkoofsa Haaraa")
+        "turkana", "iteso" -> PhoneActionLabels("Kikop Enamba", rawSms ?: "Ng'akiro", "Kitemokin Itung'anan", "Kiwa Enamba", "Kiwaar Itung'anan", "Kiwaar Esimu Nape", "Kiwaar Ng'isimui Daadang'?", "Enamba Nakitetet")
+        "nubian" -> PhoneActionLabels("Kopi Nimra", rawSms ?: "Jawab", "Sali Zol", "Khali Nimra", "Amsah Zol", "Amsah Simu De", "Amsah Simu Kulu?", "Nimra Jedid")
+        "ksl" -> PhoneActionLabels("COPY NUMBER", rawSms ?: "TEXT", "EDIT PERSON", "SAVE NUMBER", "DELETE PERSON", "DELETE CALL", "CLEAR ALL CALLS?", "NEW NUMBER")
+        else -> PhoneActionLabels("Copy Number", rawSms ?: "Message", "Edit Contact", "Save Contact", "Delete Contact", "Delete Call Log", "Clear All Call Logs?", "New Number")
+    }
+}
 @Composable
 fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     val context = LocalContext.current
@@ -43,6 +79,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     val isDholuo = dialectId.equals("dholuo", true)
     val isKikuyu = dialectId.equals("kikuyu", true) || dialectId.equals("gikuyu", true)
     val ui = remember(dialectId) { DialectRepository.getPack(dialectId)?.phone_ui.orEmpty() }
+    val actions = remember(dialectId) { getPhoneActionLabels(dialectId) }
 
     val titleRecent = ui["recent_calls"] ?: when {
         isKikuyu -> "Thimũ cia Ica Ikuhĩ"
@@ -112,7 +149,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if ((tab == 0 || tab == 1) && logs.isNotEmpty()) {
                         IconButton(onClick = { confirmClearLogs = true }) {
-                            Icon(Icons.Default.DeleteSweep, "Clear Call Logs", tint = Color(0xFFD32F2F))
+                            Icon(Icons.Default.DeleteSweep, actions.clearAllTitle, tint = Color(0xFFD32F2F))
                         }
                     }
                     IconButton(onClick = {
@@ -120,7 +157,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                         selectedContact = null
                         selectedCallLog = null
                     }) {
-                        Icon(Icons.Default.PersonAdd, "Save Number", tint = Color(0xFF1B5E20))
+                        Icon(Icons.Default.PersonAdd, actions.saveContact, tint = Color(0xFF1B5E20))
                     }
                 }
             }
@@ -166,7 +203,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                                 supportingContent = { Text(subLine) },
                                 leadingContent = { Icon(if (missed) Icons.Default.CallMissed else Icons.Default.Call, null, tint = if (missed) Color(0xFFD32F2F) else Color(0xFF2E7D32)) },
                                 trailingContent = {
-                                    IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, "Call", tint = Color(0xFF1B5E20)) }
+                                    IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, callBtnText, tint = Color(0xFF1B5E20)) }
                                 },
                                 modifier = Modifier.clickable {
                                     selectedNumber = c.number
@@ -197,7 +234,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                                     }
                                 },
                                 trailingContent = {
-                                    IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, "Call", tint = Color(0xFF1B5E20)) }
+                                    IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, callBtnText, tint = Color(0xFF1B5E20)) }
                                 },
                                 modifier = Modifier.clickable {
                                     selectedNumber = c.number
@@ -225,7 +262,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                         },
                         trailingIcon = {
                             if (dial.isNotEmpty()) {
-                                IconButton(onClick = { clipboard.setText(AnnotatedString(dial)) }) { Icon(Icons.Default.ContentCopy, "Copy") }
+                                IconButton(onClick = { clipboard.setText(AnnotatedString(dial)) }) { Icon(Icons.Default.ContentCopy, actions.copy) }
                             }
                         },
                         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
@@ -269,14 +306,14 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     if (confirmClearLogs) {
         AlertDialog(
             onDismissRequest = { confirmClearLogs = false },
-            title = { Text(when { isKikuyu -> "Tharia Thimũ Ciothe?"; isDholuo -> "Ruch Simu Duto?"; else -> "Clear All Call Logs?" }) },
+            title = { Text(actions.clearAllTitle) },
             text = { Text("This will remove all call history entries from your phone.") },
             confirmButton = {
                 TextButton(onClick = {
                     clearAllCallLogs(context)
                     confirmClearLogs = false
                     refreshTrigger++
-                }) { Text("Clear All", color = Color(0xFFD32F2F)) }
+                }) { Text(actions.clearAllTitle.removeSuffix("?"), color = Color(0xFFD32F2F)) }
             },
             dismissButton = { TextButton(onClick = { confirmClearLogs = false }) { Text("Cancel") } }
         )
@@ -288,7 +325,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
             number = target,
             existingContact = selectedContact,
             callLogItem = selectedCallLog,
-            dialectId = dialectId,
+            actions = actions,
             onCopy = {
                 clipboard.setText(AnnotatedString(target))
                 Toast.makeText(context, "Copied: $target", Toast.LENGTH_SHORT).show()
@@ -308,23 +345,11 @@ fun NumberActionDialog(
     number: String,
     existingContact: ContactItem?,
     callLogItem: CallItem?,
-    dialectId: String,
+    actions: PhoneActionLabels,
     onCopy: () -> Unit,
     onDeleted: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val isDholuo = dialectId.equals("dholuo", true)
-    val isKikuyu = dialectId.equals("kikuyu", true) || dialectId.equals("gikuyu", true)
-    val pack = remember(dialectId) { DialectRepository.getPack(dialectId) }
-    val smsLabel = pack?.launcher_tiles?.get("messages_sms")
-        ?: when { isKikuyu -> "Ndeto (SMS)"; isDholuo -> "Ote (SMS)"; else -> "Message (SMS)" }
-    val copyLabel = when { isKikuyu -> "Kobia Namba (Copy)"; isDholuo -> "Kop Namba (Copy)"; else -> "Copy Number" }
-    val editLabel = when { isKikuyu -> "Harĩria Mũndũ (Edit Contact)"; isDholuo -> "Los Ng'ato (Edit Contact)"; else -> "Edit Contact" }
-    val saveLabel = when { isKikuyu -> "Iga Namba (Save Contact)"; isDholuo -> "Kan Namba (Save Contact)"; else -> "Save Contact" }
-    val delContactLabel = when { isKikuyu -> "Tharia Mũndũ (Delete Contact)"; isDholuo -> "Ruch Ng'ato (Delete Contact)"; else -> "Delete Contact" }
-    val delLogLabel = when { isKikuyu -> "Tharia Thimũ Ĩno (Delete Log)"; isDholuo -> "Ruch Simu Ni (Delete Log)"; else -> "Delete Call Log" }
-    val newNumTitle = when { isKikuyu -> "Namba Njerũ"; isDholuo -> "Namba Manyien"; else -> "New Number" }
-
     val googleAccounts = remember {
         runCatching {
             AccountManager.get(context).getAccountsByType("com.google").map { it.name }
@@ -336,15 +361,15 @@ fun NumberActionDialog(
     if (confirmDeleteContact && existingContact != null) {
         AlertDialog(
             onDismissRequest = { confirmDeleteContact = false },
-            title = { Text(delContactLabel) },
-            text = { Text("Delete ${existingContact.name} from your contacts?") },
+            title = { Text(actions.deleteContact) },
+            text = { Text("${actions.deleteContact}: ${existingContact.name}?") },
             confirmButton = {
                 TextButton(onClick = {
                     deleteExistingContact(context, existingContact)
                     confirmDeleteContact = false
                     onDeleted()
                     onDismiss()
-                }) { Text("Delete", color = Color(0xFFD32F2F)) }
+                }) { Text(actions.deleteContact, color = Color(0xFFD32F2F)) }
             },
             dismissButton = { TextButton(onClick = { confirmDeleteContact = false }) { Text("Cancel") } }
         )
@@ -354,16 +379,16 @@ fun NumberActionDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(existingContact?.name ?: number.ifBlank { newNumTitle })
+            Text(existingContact?.name ?: number.ifBlank { actions.newNumber })
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (number.isNotBlank()) {
                     OutlinedButton(onClick = { onCopy(); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
-                        Text(copyLabel)
+                        Text(actions.copy)
                     }
                     OutlinedButton(onClick = { openSms(context, number); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
-                        Text(smsLabel)
+                        Text(actions.sms)
                     }
                     OutlinedButton(onClick = { openWhatsAppPackage(context, number, "com.whatsapp"); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
                         Text("WhatsApp")
@@ -377,7 +402,7 @@ fun NumberActionDialog(
                         onClick = { editExistingContact(context, existingContact); onDismiss() },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(editLabel)
+                        Text(actions.editContact)
                     }
                     OutlinedButton(
                         onClick = { confirmDeleteContact = true },
@@ -387,12 +412,12 @@ fun NumberActionDialog(
                     ) {
                         Icon(Icons.Default.Delete, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(delContactLabel)
+                        Text(actions.deleteContact)
                     }
                 } else {
                     Box(Modifier.fillMaxWidth()) {
                         Button(onClick = { accountMenuOpen = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(saveLabel)
+                            Text(actions.saveContact)
                         }
                         DropdownMenu(expanded = accountMenuOpen, onDismissRequest = { accountMenuOpen = false }) {
                             googleAccounts.forEach { email ->
@@ -421,7 +446,7 @@ fun NumberActionDialog(
                     ) {
                         Icon(Icons.Default.DeleteOutline, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text(delLogLabel)
+                        Text(actions.deleteLog)
                     }
                 }
             }
@@ -429,6 +454,7 @@ fun NumberActionDialog(
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
 }
+
 fun normalizeKenyanDigits(number: String): String {
     val digits = number.filter { it.isDigit() }
     return when {
