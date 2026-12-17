@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "dialect_id": "nandi",
+    "display_name": "Kalenjin — Nandi",
+    "english_name": "Nandi",
+    "region_flavor": "riftValley",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["ng'", "ny", "ch", "kw", "mw", "pw", "tw", "'"],
+    "spacebar_label": "Nandi",
+    "enter_label": "Iyokte",
+    "quick_phrases": ["Chamgei?", "Mising", "Kongoi mising", "Kigerei mutai", "Amite oret"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Kiguri Simoit",
+    "messages_sms": "Ng'alek",
+    "camera": "Pichait",
+    "gallery": "Pichaisiek",
+    "settings": "Tetutik",
+    "contacts": "Piik Chuk",
+    "calculator": "Koit",
+    "clock": "Sait",
+    "torch": "Toochit",
+    "radio": "Redio",
+    "music": "Tienwogik",
+    "browser": "Intanet"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Cheng' app yu...",
+    "no_network": "Ma mi netiweki",
+    "battery_low": "Betri ko kagobek",
+    "charging": "Kigochin maat"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Chamgei Nandi Launcher",
+    "step_2_set_launcher": "Lewen Launcher Ni",
+    "step_3_enable_keyboard": "Yat Keyboard nebo Nandi"
+  },
+  "subscription_prompt": {
+    "title": "Poisiet nebo Kenyit",
+    "price_label": "KSh 200 / Kenyit",
+    "cta_button": "Lipan KSh 200"
+  },
+  "app_labels": {
+    "phone": "Kiguri Simoit", "dialer": "Kiguri Simoit",
+    "contacts": "Piik Chuk",
+    "messages": "Ng'alek", "messaging": "Ng'alek",
+    "camera": "Pichait", "gallery": "Pichaisiek", "photos": "Pichaisiek",
+    "settings": "Tetutik", "calculator": "Koit",
+    "clock": "Sait", "calendar": "Kalenda",
+    "files": "Pukuisiek", "my files": "Pukuisiek Chuk", "file manager": "Pukuisiek",
+    "music": "Tienwogik", "fm radio": "Redio", "radio": "Redio",
+    "browser": "Intanet", "chrome": "Intanet",
+    "maps": "Ramani nebo Oret", "google maps": "Ramani nebo Oret",
+    "compass": "Kiborunet nebo Oret",
+    "play store": "Dukait nebo Apps",
+    "notes": "Sirutik", "recorder": "Kinam Kutit",
+    "weather": "Emto", "sim toolkit": "M-Pesa / SIM"
+  },
+  "days_of_week": ["Betutab Jumapili", "Betutab Tai", "Betutab Aeng'", "Betutab Somok", "Betutab Ang'wan", "Betutab Mut", "Betutab Lo"],
+  "phone_ui": {
+    "recent_calls": "Simoisiek chebo Ng'uno",
+    "tab_all": "Tugul",
+    "tab_missed": "Che Ma Kinam",
+    "tab_contacts": "Piik Chuk",
+    "tab_dial": "Kur Simoit",
+    "missed_label": "Simoit ne ma kinam",
+    "search_contact": "Cheng' chiito...",
+    "call_btn": "Kur Simoit",
+    "grant_perm": "Yat Simoit & Piik"
+  }
+}
