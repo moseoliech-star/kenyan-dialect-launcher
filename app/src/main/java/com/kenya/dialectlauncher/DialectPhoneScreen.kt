@@ -40,17 +40,22 @@ data class ContactItem(val id: Long, val lookupKey: String, val name: String, va
 fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     val context = LocalContext.current
     val clipboard = LocalClipboardManager.current
+    val isDholuo = dialectId.equals("dholuo", true)
     val isKikuyu = dialectId.equals("kikuyu", true) || dialectId.equals("gikuyu", true)
     val ui = remember(dialectId) { DialectRepository.getPack(dialectId)?.phone_ui.orEmpty() }
 
-    val titleRecent = ui["recent_calls"] ?: if (isKikuyu) "Thimũ cia Ica Ikuhĩ" else "Simu Machiegni"
-    val tabAll = ui["tab_all"] ?: if (isKikuyu) "Ciothe" else "Duto"
-    val tabMissed = ui["tab_missed"] ?: if (isKikuyu) "Thimũ Itahũrĩtwo" else "Ma Ok Imako"
-    val tabContacts = ui["tab_contacts"] ?: if (isKikuyu) "Andũ Akwa" else "Joma Ang'eyo"
-    val tabDial = ui["tab_dial"] ?: if (isKikuyu) "Hũũra Thimũ" else "Goyo Simu"
-    val missedLabel = ui["missed_label"] ?: if (isKikuyu) "Thimũ ĩtahũrĩtwo" else "Simu ma ok imako"
-    val searchHint = ui["search_contact"] ?: if (isKikuyu) "Caria mũndũ..." else "Many ng'ato..."
-    val callBtnText = ui["call_btn"] ?: if (isKikuyu) "Hũũra Thimũ" else "Goyo Simu"
+    val titleRecent = ui["recent_calls"] ?: when {
+        isKikuyu -> "Thimũ cia Ica Ikuhĩ"
+        isDholuo -> "Simu Machiegni"
+        else -> "Recent Calls"
+    }
+    val tabAll = ui["tab_all"] ?: when { isKikuyu -> "Ciothe"; isDholuo -> "Duto"; else -> "All" }
+    val tabMissed = ui["tab_missed"] ?: when { isKikuyu -> "Thimũ Itahũrĩtwo"; isDholuo -> "Ma Ok Imako"; else -> "Missed" }
+    val tabContacts = ui["tab_contacts"] ?: when { isKikuyu -> "Andũ Akwa"; isDholuo -> "Joma Ang'eyo"; else -> "Contacts" }
+    val tabDial = ui["tab_dial"] ?: when { isKikuyu -> "Hũũra Thimũ"; isDholuo -> "Goyo Simu"; else -> "Dial" }
+    val missedLabel = ui["missed_label"] ?: when { isKikuyu -> "Thimũ ĩtahũrĩtwo"; isDholuo -> "Simu ma ok imako"; else -> "Missed call" }
+    val searchHint = ui["search_contact"] ?: when { isKikuyu -> "Caria mũndũ..."; isDholuo -> "Many ng'ato..."; else -> "Search contact..." }
+    val callBtnText = ui["call_btn"] ?: when { isKikuyu -> "Hũũra Thimũ"; isDholuo -> "Goyo Simu"; else -> "Call" }
 
     var tab by remember { mutableIntStateOf(0) }
     var dial by remember { mutableStateOf("") }
@@ -108,7 +113,11 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
             if (!ok && tab != 3) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Button(onClick = { launcher.launch(perms) }) {
-                        Text(ui["grant_perm"] ?: if (isKikuyu) "Hingũra Thimũ & Andũ" else "Yaw Simu gi Joma Ang'eyo")
+                        Text(ui["grant_perm"] ?: when {
+                            isKikuyu -> "Hingũra Thimũ & Andũ"
+                            isDholuo -> "Yaw Simu gi Joma Ang'eyo"
+                            else -> "Allow Calls & Contacts"
+                        })
                     }
                 }
             } else when (tab) {
@@ -240,7 +249,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
             context = context,
             number = target,
             existingContact = selectedContact,
-            isKikuyu = isKikuyu,
+            dialectId = dialectId,
             onCopy = {
                 clipboard.setText(AnnotatedString(target))
                 Toast.makeText(context, "Copied: $target", Toast.LENGTH_SHORT).show()
@@ -254,10 +263,20 @@ fun NumberActionDialog(
     context: Context,
     number: String,
     existingContact: ContactItem?,
-    isKikuyu: Boolean,
+    dialectId: String,
     onCopy: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val isDholuo = dialectId.equals("dholuo", true)
+    val isKikuyu = dialectId.equals("kikuyu", true) || dialectId.equals("gikuyu", true)
+    val pack = remember(dialectId) { DialectRepository.getPack(dialectId) }
+    val smsLabel = pack?.launcher_tiles?.get("messages_sms")
+        ?: when { isKikuyu -> "Ndeto (SMS)"; isDholuo -> "Ote (SMS)"; else -> "Message (SMS)" }
+    val copyLabel = when { isKikuyu -> "Kobia Namba (Copy)"; isDholuo -> "Kop Namba (Copy)"; else -> "Copy Number" }
+    val editLabel = when { isKikuyu -> "Harĩria Mũndũ (Edit Contact)"; isDholuo -> "Los Ng'ato (Edit Contact)"; else -> "Edit Contact" }
+    val saveLabel = when { isKikuyu -> "Iga Namba (Save Contact)"; isDholuo -> "Kan Namba (Save Contact)"; else -> "Save Contact" }
+    val newNumTitle = when { isKikuyu -> "Namba Njerũ"; isDholuo -> "Namba Manyien"; else -> "New Number" }
+
     val googleAccounts = remember {
         runCatching {
             AccountManager.get(context).getAccountsByType("com.google").map { it.name }
@@ -268,16 +287,16 @@ fun NumberActionDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(existingContact?.name ?: number.ifBlank { if (isKikuyu) "Namba Njerũ" else "Namba Manyien" })
+            Text(existingContact?.name ?: number.ifBlank { newNumTitle })
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (number.isNotBlank()) {
                     OutlinedButton(onClick = { onCopy(); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (isKikuyu) "Kobia Namba (Copy)" else "Kop Namba (Copy)")
+                        Text(copyLabel)
                     }
                     OutlinedButton(onClick = { openSms(context, number); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
-                        Text(if (isKikuyu) "Ndeto (SMS)" else "Ote (SMS)")
+                        Text(smsLabel)
                     }
                     OutlinedButton(onClick = { openWhatsAppPackage(context, number, "com.whatsapp"); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
                         Text("WhatsApp")
@@ -291,12 +310,12 @@ fun NumberActionDialog(
                         onClick = { editExistingContact(context, existingContact); onDismiss() },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(if (isKikuyu) "Harĩria Mũndũ (Edit Contact)" else "Los Ng'ato (Edit Contact)")
+                        Text(editLabel)
                     }
                 } else {
                     Box(Modifier.fillMaxWidth()) {
                         Button(onClick = { accountMenuOpen = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (isKikuyu) "Iga Namba (Save to Gmail / Phone)" else "Kan Namba (Save to Gmail / Phone)")
+                            Text(saveLabel)
                         }
                         DropdownMenu(expanded = accountMenuOpen, onDismissRequest = { accountMenuOpen = false }) {
                             googleAccounts.forEach { email ->
