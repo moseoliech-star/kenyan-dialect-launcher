@@ -66,9 +66,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     val dialects = remember { DialectRepository.loadAllDialects(context) }
     val savedId by DialectRepository.getSelectedDialectId(context).collectAsState(initial = null)
     val activePack = dialects.find { it.meta.dialect_id == savedId } ?: dialects.firstOrNull()
-    val isKikuyu = (activePack?.meta?.dialect_id ?: "dholuo").let {
-        it.equals("kikuyu", true) || it.equals("gikuyu", true)
-    }
+    val activeId = activePack?.meta?.dialect_id ?: "dholuo"
 
     var searchQuery by remember { mutableStateOf("") }
     var showSetupDialog by remember { mutableStateOf(false) }
@@ -86,18 +84,16 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         if (uri != null) customWallpaper = saveWallpaperFromUri(context, uri)
     }
 
-    LaunchedEffect(activePack?.meta?.dialect_id) {
+    LaunchedEffect(activeId) {
         while (true) {
             val now = Date()
             currentTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now)
-            currentDate = formatDialectDate(now, activePack?.meta?.dialect_id ?: "dholuo")
+            currentDate = formatDialectDate(now, activeId)
             delay(15_000L)
         }
     }
 
-    val allApps = remember(activePack?.meta?.dialect_id) {
-        loadTranslatedApps(context, activePack?.meta?.dialect_id ?: "dholuo")
-    }
+    val allApps = remember(activeId) { loadTranslatedApps(context, activeId) }
     var homeSlots by remember(allApps) { mutableStateOf(loadHomeSlots(context, allApps)) }
     val totalHPages = remember(homeSlots) { (homeSlots.size / 16).coerceAtLeast(2) }
     val drawerApps = remember(searchQuery, allApps) {
@@ -119,7 +115,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
 
     if (showPhoneScreen) {
         BackHandler { showPhoneScreen = false }
-        DialectPhoneScreen(dialectId = activePack?.meta?.dialect_id ?: "dholuo") { showPhoneScreen = false }
+        DialectPhoneScreen(dialectId = activeId) { showPhoneScreen = false }
         return
     }
     BackHandler {
@@ -135,6 +131,14 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         themeIndex == 0 -> Modifier.background(Color.Black.copy(alpha = 0.22f))
         else -> Modifier.background(Brush.verticalGradient(activeTheme.colors))
     }
+    val googleHint = remember(activePack) {
+        val raw = activePack?.status_and_alerts?.get("search_placeholder") ?: "Search..."
+        raw.substringBefore(" ").ifBlank { "Search" } + "..."
+    }
+    val allAppsLabel = remember(activePack) {
+        val allWord = activePack?.phone_ui?.get("tab_all") ?: "All"
+        "Apps $allWord"
+    }
 
     Box(Modifier.fillMaxSize()) {
         if (customWallpaper != null) {
@@ -142,44 +146,64 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         }
         Box(Modifier.fillMaxSize().then(bgModifier).statusBarsPadding().navigationBarsPadding()) {
             Column(Modifier.fillMaxSize()) {
+                Surface(
+                    onClick = { showSetupDialog = true },
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.Black.copy(alpha = 0.36f),
+                    border = BorderStroke(1.dp, activeTheme.accent.copy(alpha = 0.7f)),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).height(42.dp)
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Default.Language, null, tint = activeTheme.accent, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                activePack?.meta?.display_name ?: "Dholuo (Joluo)",
+                                color = Color.White,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Settings", color = activeTheme.accent, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                            Spacer(Modifier.width(4.dp))
+                            Icon(Icons.Default.Tune, "Settings & Dialects", tint = activeTheme.accent, modifier = Modifier.size(17.dp))
+                        }
+                    }
+                }
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column {
-                        Text(currentTime, fontSize = 36.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                        Text(currentDate, fontSize = 13.sp, color = activeTheme.accent, fontWeight = FontWeight.Medium)
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(currentTime, fontSize = 42.sp, fontWeight = FontWeight.Bold, color = Color.White, lineHeight = 44.sp)
+                        Text(
+                            currentDate,
+                            fontSize = 14.sp,
+                            color = activeTheme.accent,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = {
-                                editFrontPage = !editFrontPage
-                                scope.launch { verticalPager.animateScrollToPage(0) }
-                            },
-                            modifier = Modifier.background(if (editFrontPage) Color(0xFFD32F2F) else activeTheme.cardColor.copy(alpha = 0.85f), CircleShape).size(36.dp)
-                        ) { Icon(if (editFrontPage) Icons.Default.Check else Icons.Default.Edit, "Edit", tint = Color.White, modifier = Modifier.size(18.dp)) }
-                        IconButton(
-                            onClick = { photoPicker.launch("image/*") },
-                            modifier = Modifier.background(activeTheme.cardColor.copy(alpha = 0.85f), CircleShape).size(36.dp)
-                        ) { Icon(Icons.Default.Image, "Gallery", tint = activeTheme.accent, modifier = Modifier.size(18.dp)) }
-                        IconButton(
-                            onClick = {
-                                if (customWallpaper != null) {
-                                    File(context.filesDir, "custom_wallpaper.jpg").delete()
-                                    customWallpaper = null; themeIndex = 0
-                                } else themeIndex = (themeIndex + 1) % (launcherThemes.size + 1)
-                            },
-                            modifier = Modifier.background(activeTheme.cardColor.copy(alpha = 0.85f), CircleShape).size(36.dp)
-                        ) { Icon(Icons.Default.Palette, "Theme", tint = activeTheme.accent, modifier = Modifier.size(18.dp)) }
-                        Surface(
-                            onClick = { showSetupDialog = true },
-                            shape = CircleShape,
-                            color = activeTheme.cardColor.copy(alpha = 0.85f),
-                            border = BorderStroke(1.dp, activeTheme.accent)
-                        ) {
-                            Text(activePack?.meta?.display_name ?: "Dholuo", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp))
-                        }
+                    IconButton(
+                        onClick = {
+                            editFrontPage = !editFrontPage
+                            scope.launch { verticalPager.animateScrollToPage(0) }
+                        },
+                        modifier = Modifier
+                            .background(if (editFrontPage) Color(0xFFD32F2F) else Color.Black.copy(alpha = 0.35f), CircleShape)
+                            .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
+                            .size(40.dp)
+                    ) {
+                        Icon(if (editFrontPage) Icons.Default.Check else Icons.Default.Edit, "Edit Home Apps", tint = Color.White, modifier = Modifier.size(19.dp))
                     }
                 }
                 VerticalPager(
@@ -211,7 +235,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                             fontSize = 19.sp
                                         )
                                         Spacer(Modifier.width(12.dp))
-                                        Text(if (isKikuyu) "Caria..." else "Many...", color = Color.Gray, fontSize = 14.sp)
+                                        Text(googleHint, color = Color.Gray, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                     IconButton(onClick = { openGoogleSearch(context, voice = true) }) {
                                         Icon(Icons.Default.Mic, "Voice Search", tint = Color(0xFF4285F4), modifier = Modifier.size(22.dp))
@@ -309,14 +333,14 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Icon(Icons.Default.KeyboardArrowUp, null, tint = Color.White.copy(alpha = 0.85f))
-                                Text(if (isKikuyu) "Apps Ciothe" else "Apps Duto", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+                                Text(allAppsLabel, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
                             }
                         }
                     } else {
                         Column(Modifier.fillMaxSize()) {
                             OutlinedTextField(
                                 value = searchQuery, onValueChange = { searchQuery = it }, singleLine = true, shape = RoundedCornerShape(24.dp),
-                                placeholder = { Text(activePack?.status_and_alerts?.get("search_placeholder") ?: "Many app ka...", color = Color.White.copy(alpha = 0.75f)) },
+                                placeholder = { Text(activePack?.status_and_alerts?.get("search_placeholder") ?: "Search app...", color = Color.White.copy(alpha = 0.75f)) },
                                 leadingIcon = { Icon(Icons.Default.Search, null, tint = activeTheme.accent) },
                                 trailingIcon = {
                                     IconButton(onClick = { searchQuery = ""; scope.launch { verticalPager.animateScrollToPage(0) } }) {
@@ -390,7 +414,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                         trailingIcon = { if (dialectFilter.isNotEmpty()) IconButton(onClick = { dialectFilter = "" }) { Icon(Icons.Default.Clear, null) } },
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState())) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.heightIn(max = 210.dp).verticalScroll(rememberScrollState())) {
                         filteredDialects.forEach { d ->
                             val selected = d.meta.dialect_id == activePack?.meta?.dialect_id
                             OutlinedButton(
@@ -401,6 +425,21 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                         }
                     }
                     HorizontalDivider()
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = { showSetupDialog = false; photoPicker.launch("image/*") },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Gallery Wallpaper", fontSize = 12.sp) }
+                        OutlinedButton(
+                            onClick = {
+                                if (customWallpaper != null) {
+                                    File(context.filesDir, "custom_wallpaper.jpg").delete()
+                                    customWallpaper = null; themeIndex = 0
+                                } else themeIndex = (themeIndex + 1) % (launcherThemes.size + 1)
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Switch Theme", fontSize = 12.sp) }
+                    }
                     Button(onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } }, modifier = Modifier.fillMaxWidth()) { Text("Set Default Launcher") }
                     OutlinedButton(onClick = { (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker() }, modifier = Modifier.fillMaxWidth()) { Text("Enable Dialect Keyboard") }
                 }
@@ -451,4 +490,3 @@ fun loadSavedWallpaper(context: Context): ImageBitmap? = runCatching {
     val file = File(context.filesDir, "custom_wallpaper.jpg")
     if (file.exists()) BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() else null
 }.getOrNull()
-
