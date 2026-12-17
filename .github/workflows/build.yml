@@ -12,7 +12,7 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Generate Logos & Fix Android XML Namespaces
+      - name: Generate Kenyan Shield Logo & Fix Android XML Namespaces
         run: |
           python3 -c '
           import os
@@ -35,37 +35,14 @@ jobs:
               android:height="108dp"
               android:viewportWidth="108"
               android:viewportHeight="108">
-              <path android:fillColor="#0B2545" android:pathData="M24,6 H84 A18,18 0 0 1 102,24 V84 A18,18 0 0 1 84,102 H24 A18,18 0 0 1 6,84 V24 A18,18 0 0 1 24,6 Z" />
-              <path android:strokeColor="#E5984B" android:strokeWidth="3" android:pathData="M24,9 H84 A15,15 0 0 1 99,24 V84 A15,15 0 0 1 84,99 H24 A15,15 0 0 1 9,84 V24 A15,15 0 0 1 24,9 Z" />
-              <path android:fillColor="#E5984B" android:pathData="M54,22 A14,14 0 1,0 54,50 A14,14 0 1,0 54,22 Z" />
-              <path android:strokeColor="#00DEEA" android:strokeWidth="3.2" android:strokeLineCap="round" android:pathData="M24,33 Q33,29 42,33 T60,33" />
-              <path android:strokeColor="#4FC3F7" android:strokeWidth="2.8" android:strokeLineCap="round" android:pathData="M30,42 Q39,38 48,42 T66,42" />
-              <path android:fillColor="#FFFFFF" android:pathData="M34,62 C44,48 64,48 76,60 C64,72 44,72 34,62 Z" />
-              <path android:fillColor="#E5984B" android:pathData="M35,62 L23,53 L26,62 L23,71 Z" />
-              <path android:fillColor="#E5984B" android:pathData="M48,51 L55,44 L61,51 Z" />
-              <path android:fillColor="#0B2545" android:pathData="M68,58 A2.2,2.2 0 1,0 68,62.4 A2.2,2.2 0 1,0 68,58 Z" />
-              <path android:strokeColor="#4FC3F7" android:strokeWidth="3" android:strokeLineCap="round" android:pathData="M18,76 Q36,70 54,76 T90,76" />
-              <path android:strokeColor="#E5984B" android:strokeWidth="2.6" android:strokeLineCap="round" android:pathData="M24,84 Q40,79 56,84 T86,84" />
-          </vector>""".lstrip())
-
-          os.makedirs("app/src/mountKenya/res/drawable", exist_ok=True)
-          with open("app/src/mountKenya/res/drawable/ic_launcher.xml", "w") as f:
-              f.write(f"""<?xml version="1.0" encoding="utf-8"?>
-          <vector xmlns:android="{url}"
-              android:width="108dp"
-              android:height="108dp"
-              android:viewportWidth="108"
-              android:viewportHeight="108">
-              <path android:fillColor="#1B4332" android:pathData="M24,6 H84 A18,18 0 0 1 102,24 V84 A18,18 0 0 1 84,102 H24 A18,18 0 0 1 6,84 V24 A18,18 0 0 1 24,6 Z" />
-              <path android:strokeColor="#BC4749" android:strokeWidth="3" android:pathData="M24,9 H84 A15,15 0 0 1 99,24 V84 A15,15 0 0 1 84,99 H24 A15,15 0 0 1 9,84 V24 A15,15 0 0 1 24,9 Z" />
-              <path android:fillColor="#E9C46A" android:fillAlpha="0.30" android:pathData="M54,42m-22,0a22,22 0,1 1,44 0a22,22 0,1 1,-44 0" />
-              <path android:fillColor="#344E41" android:pathData="M18,74 L42,34 L50,44 L62,28 L90,74 Z" />
-              <path android:fillColor="#F8F9FA" android:pathData="M42,34 L36,44 L41,42 L44,45 L47,41 L50,44 Z" />
-              <path android:fillColor="#F8F9FA" android:pathData="M62,28 L55,40 L59,38 L63,42 L67,38 L70,41 Z" />
-              <path android:fillColor="#BC4749" android:pathData="M20,74 Q54,66 88,74 L88,79 L20,79 Z" />
-              <path android:fillColor="#52B788" android:pathData="M34,62 C34,51 44,47 54,47 C64,47 74,51 74,62 C74,66 66,68 54,68 C42,68 34,66 34,62 Z" />
-              <path android:fillColor="#D4A373" android:pathData="M51,63 L57,63 L59,77 L49,77 Z" />
-              <path android:strokeColor="#D4A373" android:strokeWidth="1.5" android:pathData="M46,66 L44,76 M62,66 L64,76" />
+              <path android:fillColor="#0E2A1E" android:pathData="M24,6 H84 A18,18 0 0 1 102,24 V84 A18,18 0 0 1 84,102 H24 A18,18 0 0 1 6,84 V24 A18,18 0 0 1 24,6 Z" />
+              <path android:strokeColor="#E5B84B" android:strokeWidth="3" android:pathData="M24,9 H84 A15,15 0 0 1 99,24 V84 A15,15 0 0 1 84,99 H24 A15,15 0 0 1 9,84 V24 A15,15 0 0 1 24,9 Z" />
+              <path android:strokeColor="#E5B84B" android:strokeWidth="3.5" android:strokeLineCap="round" android:pathData="M32,24 L76,84 M76,24 L32,84" />
+              <path android:fillColor="#FFFFFF" android:pathData="M54,22 C68,30 74,42 74,54 C74,66 68,78 54,86 C40,78 34,66 34,54 C34,42 40,30 54,22 Z" />
+              <path android:fillColor="#BB0000" android:pathData="M54,25 C66,32 71,43 71,54 C71,65 66,76 54,83 C42,76 37,65 37,54 C37,43 42,32 54,25 Z" />
+              <path android:fillColor="#111111" android:pathData="M48,27 L60,27 L60,81 L48,81 Z" />
+              <path android:fillColor="#006600" android:pathData="M41,41 C44,45 44,63 41,67 C39,63 39,45 41,41 Z M67,41 C69,45 69,63 67,67 C64,63 64,45 67,41 Z" />
+              <path android:fillColor="#FFFFFF" android:pathData="M54,48 A6,6 0 1,1 53.9,48 Z" />
           </vector>""".lstrip())
           '
 
@@ -88,4 +65,3 @@ jobs:
         with:
           name: KenyanDialect-APKs
           path: app/build/outputs/apk/**/*.apk
-          
