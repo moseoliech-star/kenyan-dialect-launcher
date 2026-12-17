@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "dialect_id": "bukusu",
+    "display_name": "Luhya — Lubukusu (Bukusu)",
+    "english_name": "Bukusu",
+    "region_flavor": "lakeWestern",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["ng'", "ny", "ch", "sh", "kh", "mw", "bw", "'"],
+    "spacebar_label": "Lubukusu",
+    "enter_label": "Ruma",
+    "quick_phrases": ["Mulembe?", "Mulembe lukali", "Orio muno", "Khulolane muchuli", "Ndi munzira"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Khukupa Esimu",
+    "messages_sms": "Kamakhuwa",
+    "camera": "Esiswanu",
+    "gallery": "Bisiswanu Bianje",
+    "settings": "Bitegeke",
+    "contacts": "Bana Befwe",
+    "calculator": "Khubala",
+    "clock": "Esaa",
+    "torch": "Etochi",
+    "radio": "Eredio",
+    "music": "Kimienya",
+    "browser": "Intaneti"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Saka app ano...",
+    "no_network": "Bula netiweki",
+    "battery_low": "Ebetri yiwela",
+    "charging": "Yikwila muliro"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Mulembe Lubukusu Launcher",
+    "step_2_set_launcher": "Tobola Launcher Yino",
+    "step_3_enable_keyboard": "Igula Keyboard ya Lubukusu"
+  },
+  "subscription_prompt": {
+    "title": "Bukhonyi bwa Kumwaka",
+    "price_label": "KSh 200 / Kumwaka",
+    "cta_button": "Runga KSh 200"
+  },
+  "app_labels": {
+    "phone": "Khukupa Esimu", "dialer": "Khukupa Esimu",
+    "contacts": "Bana Befwe",
+    "messages": "Kamakhuwa", "messaging": "Kamakhuwa",
+    "camera": "Esiswanu", "gallery": "Bisiswanu Bianje", "photos": "Bisiswanu Bianje",
+    "settings": "Bitegeke", "calculator": "Khubala",
+    "clock": "Esaa", "calendar": "Ekalenda",
+    "files": "Bitabu", "my files": "Bitabu Bianje", "file manager": "Bitabu",
+    "music": "Kimienya", "fm radio": "Eredio", "radio": "Eredio",
+    "browser": "Intaneti", "chrome": "Intaneti",
+    "maps": "Eramani ye Nzira", "google maps": "Eramani ye Nzira",
+    "compass": "Esilolelo sie Nzira",
+    "play store": "Eduka ya Apps",
+    "notes": "Biandike", "recorder": "Khwikama Liraka",
+    "weather": "Bukhafu ne Liumba", "sim toolkit": "M-Pesa / SIM"
+  },
+  "days_of_week": ["Lisabato", "Lia Kabili", "Lia Katatu", "Lia Kane", "Lia Katano", "Lia Sita", "Lia Saba"],
+  "phone_ui": {
+    "recent_calls": "Esimu chia Ang'o",
+    "tab_all": "Chiosi",
+    "tab_missed": "Chitakhamwa",
+    "tab_contacts": "Bana Befwe",
+    "tab_dial": "Kupa Esimu",
+    "missed_label": "Esimu yitakhamwa",
+    "search_contact": "Saka omundu...",
+    "call_btn": "Kupa Esimu",
+    "grant_perm": "Igula Esimu ne Bana Befwe"
+  }
+}
