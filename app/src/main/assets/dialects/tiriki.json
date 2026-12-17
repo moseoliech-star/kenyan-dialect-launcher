@@ -1,0 +1,73 @@
+{
+  "meta": {
+    "dialect_id": "tiriki",
+    "display_name": "Luhya — Lutirichi (Tiriki)",
+    "english_name": "Tiriki",
+    "region_flavor": "lakeWestern",
+    "version": "1.0.0"
+  },
+  "keyboard_config": {
+    "extra_top_row_keys": ["ng'", "ny", "ch", "sh", "kh", "mw", "vw", "'"],
+    "spacebar_label": "Lutirichi",
+    "enter_label": "Tuma",
+    "quick_phrases": ["Mulembe?", "Mulembe muno", "Asanti muno", "Khulolane mutondo", "Ndi munzira"]
+  },
+  "launcher_tiles": {
+    "phone_calls": "Khukuba Esimu",
+    "messages_sms": "Amakhuwa",
+    "camera": "Esiswanu",
+    "gallery": "Ebiswanu Bianje",
+    "settings": "Emibango",
+    "contacts": "Abandu Banje",
+    "calculator": "Khubala",
+    "clock": "Esaa",
+    "torch": "Etochi",
+    "radio": "Eredio",
+    "music": "Tsinyimbo",
+    "browser": "Intaneti"
+  },
+  "status_and_alerts": {
+    "search_placeholder": "Ronda app hano...",
+    "no_network": "Abula netiweki",
+    "battery_low": "Ebetri yiwela",
+    "charging": "Yitiwa muliro"
+  },
+  "onboarding_wizard": {
+    "welcome_title": "Mulembe Lutirichi Launcher",
+    "step_2_set_launcher": "Tobola Launcher Yino",
+    "step_3_enable_keyboard": "Igula Keyboard ya Lutirichi"
+  },
+  "subscription_prompt": {
+    "title": "Obukhonyi bwa Omwaka",
+    "price_label": "KSh 200 / Omwaka",
+    "cta_button": "Runga KSh 200"
+  },
+  "app_labels": {
+    "phone": "Khukuba Esimu", "dialer": "Khukuba Esimu",
+    "contacts": "Abandu Banje",
+    "messages": "Amakhuwa", "messaging": "Amakhuwa",
+    "camera": "Esiswanu", "gallery": "Ebiswanu Bianje", "photos": "Ebiswanu Bianje",
+    "settings": "Emibango", "calculator": "Khubala",
+    "clock": "Esaa", "calendar": "Ekalenda",
+    "files": "Ebitabu", "my files": "Ebitabu Bianje", "file manager": "Ebitabu",
+    "music": "Tsinyimbo", "fm radio": "Eredio", "radio": "Eredio",
+    "browser": "Intaneti", "chrome": "Intaneti",
+    "maps": "Eramani ya Enzira", "google maps": "Eramani ya Enzira",
+    "compass": "Esilolelo sia Enzira",
+    "play store": "Eduka ya Apps",
+    "notes": "Amandiko", "recorder": "Khukwata Liraka",
+    "weather": "Obukhaafu ne Liumba", "sim toolkit": "M-Pesa / SIM"
+  },
+  "days_of_week": ["Lisabato", "Lia Kabili", "Lia Katatu", "Lia Kane", "Lia Katano", "Lia Sita", "Lia Saba"],
+  "phone_ui": {
+    "recent_calls": "Tsisimu tsia Hambi",
+    "tab_all": "Tsiosi",
+    "tab_missed": "Tsitakwatwa",
+    "tab_contacts": "Abandu Banje",
+    "tab_dial": "Kuba Esimu",
+    "missed_label": "Esimu yitakwatwa",
+    "search_contact": "Ronda omundu...",
+    "call_btn": "Kuba Esimu",
+    "grant_perm": "Igula Esimu ne Abandu"
+  }
+}
