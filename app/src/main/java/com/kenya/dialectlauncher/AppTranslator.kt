@@ -55,12 +55,16 @@ fun loadTranslatedApps(context: Context, dialectId: String): List<InstalledAppIn
 }
 fun translateAppLabel(originalName: String, dialectId: String): String {
     val key = originalName.trim().lowercase()
-    DialectRepository.getPack(dialectId)?.app_labels?.get(key)?.let { return it }
+    DialectRepository.getPack(dialectId)?.app_labels?.get(key)
+        ?.replace("(SMS)", "", ignoreCase = true)
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?.let { return it }
 
     val luoMap = mapOf(
         "phone" to "Goyo Simu", "dialer" to "Goyo Simu",
         "contacts" to "Joma Ang'eyo",
-        "messages" to "Ote (SMS)", "messaging" to "Ote (SMS)",
+        "messages" to "Ote", "messaging" to "Ote",
         "camera" to "Picha", "gallery" to "Pichega", "photos" to "Pichega",
         "settings" to "Chenro", "calculator" to "Kwano",
         "clock" to "Saa", "calendar" to "Kwano mar Ndalo",
@@ -77,7 +81,7 @@ fun translateAppLabel(originalName: String, dialectId: String): String {
     val kikuyuMap = mapOf(
         "phone" to "Kũhũũra Thimũ", "dialer" to "Kũhũũra Thimũ",
         "contacts" to "Andũ Akwa",
-        "messages" to "Ndeto (SMS)", "messaging" to "Ndeto (SMS)",
+        "messages" to "Ndeto", "messaging" to "Ndeto",
         "camera" to "Mbica", "gallery" to "Mbica Ciakwa", "photos" to "Mbica Ciakwa",
         "settings" to "Mĩbango", "calculator" to "Gũtara",
         "clock" to "Thaa", "calendar" to "Karenda",
