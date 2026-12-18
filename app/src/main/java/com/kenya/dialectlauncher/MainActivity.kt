@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.CallLog
 import android.provider.Settings
+import android.provider.Telephony
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -101,6 +102,20 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     val isSubscribed by BillingManager.isSubscribed.collectAsState()
     var trialExpired by remember { mutableStateOf(BillingManager.isTrialExpired(context)) }
     var missedCallCount by remember { mutableIntStateOf(countUnreadMissedCalls(context)) }
+    var unreadSmsCount by remember { mutableIntStateOf(countUnreadSms(context)) }
+    val badgePermLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        missedCallCount = countUnreadMissedCalls(context)
+        unreadSmsCount = countUnreadSms(context)
+    }
+    LaunchedEffect(Unit) {
+        val needed = arrayOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_SMS).filter {
+            ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (needed.isNotEmpty()) badgePermLauncher.launch(needed.toTypedArray())
+    }
+
     var installedCount by remember { mutableIntStateOf(-1) }
     var appRefreshKey by remember { mutableIntStateOf(0) }
     DisposableEffect(lifecycleOwner) {
@@ -114,6 +129,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                 }
                 installedCount = currentCount
                 missedCallCount = countUnreadMissedCalls(context)
+                unreadSmsCount = countUnreadSms(context)
                 BillingManager.refreshPurchases()
             }
         }
@@ -133,7 +149,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     var draggingSlot by remember { mutableIntStateOf(-1) }
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
     val activeTheme = launcherThemes[(if (themeIndex == 0) 0 else themeIndex - 1) % launcherThemes.size]
-
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) customWallpaper = saveWallpaperFromUri(context, uri)
     }
@@ -144,9 +159,12 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             currentTime = SimpleDateFormat("HH:mm", Locale.getDefault()).format(now)
             currentDate = formatDialectDate(now, activeId)
             trialExpired = !isSubscribed && BillingManager.remainingTrialMillis(context) <= 0L
+            missedCallCount = countUnreadMissedCalls(context)
+            unreadSmsCount = countUnreadSms(context)
             delay(15_000L)
         }
     }
+
     var rawApps by remember { mutableStateOf<List<InstalledAppInfo>>(emptyList()) }
     LaunchedEffect(appRefreshKey) {
         rawApps = withContext(Dispatchers.IO) { loadTranslatedApps(context, "en") }
@@ -173,7 +191,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     }
     val verticalPager = rememberPagerState(initialPage = 0, pageCount = { 2 })
     val horizontalPager = rememberPagerState(initialPage = 0, pageCount = { totalHPages })
-
     LaunchedEffect(homeTrigger) {
         if (homeTrigger > 0) {
             showPhoneScreen = false; showSetupDialog = false; editFrontPage = false; searchQuery = ""
@@ -201,6 +218,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             scope.launch { horizontalPager.animateScrollToPage(0) }
         }
     }
+
     val bgModifier = when {
         customWallpaper != null -> Modifier.background(Color.Black.copy(alpha = 0.25f))
         themeIndex == 0 -> Modifier.background(Color.Black.copy(alpha = 0.22f))
@@ -214,7 +232,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         val allWord = activePack?.phone_ui?.get("tab_all") ?: "All"
         "Apps $allWord"
     }
-
     Box(Modifier.fillMaxSize()) {
         if (customWallpaper != null) {
             Image(customWallpaper!!, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -349,6 +366,12 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                     val pkg = homeSlots.getOrElse(slotIdx) { "" }
                                                     val app = if (pkg.isNotEmpty()) appMap[pkg] else null
                                                     val isPhoneApp = app != null && (app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true))
+                                                    val isSmsApp = app != null && (app.originalName.equals("Messages", true) || app.originalName.equals("Messaging", true))
+                                                    val badgeCount = when {
+                                                        isPhoneApp -> missedCallCount
+                                                        isSmsApp -> unreadSmsCount
+                                                        else -> 0
+                                                    }
                                                     val isDragging = draggingSlot == slotIdx
                                                     val latestSlots by rememberUpdatedState(homeSlots)
                                                     val latestSlotIdx by rememberUpdatedState(slotIdx)
@@ -413,7 +436,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                                             },
                                                                             contentAlignment = Alignment.Center
                                                                         ) { Icon(Icons.Default.Close, "Remove", tint = Color.White, modifier = Modifier.size(15.dp)) }
-                                                                    } else if (isPhoneApp && missedCallCount > 0) {
+                                                                    } else if (badgeCount > 0) {
                                                                         Box(
                                                                             Modifier.defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
                                                                                 .background(Color(0xFFD32F2F), CircleShape)
@@ -422,7 +445,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                                             contentAlignment = Alignment.Center
                                                                         ) {
                                                                             Text(
-                                                                                if (missedCallCount > 9) "9+" else missedCallCount.toString(),
+                                                                                if (badgeCount > 9) "9+" else badgeCount.toString(),
                                                                                 color = Color.White,
                                                                                 fontSize = 11.sp,
                                                                                 fontWeight = FontWeight.Bold
@@ -489,7 +512,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                             }
                         }
                     } else {
-  Column(Modifier.fillMaxSize()) {
+                        Column(Modifier.fillMaxSize()) {
                             OutlinedTextField(
                                 value = searchQuery, onValueChange = { searchQuery = it }, singleLine = true, shape = RoundedCornerShape(24.dp),
                                 placeholder = { Text(activePack?.status_and_alerts?.get("search_placeholder") ?: "Search app...", color = Color.White.copy(alpha = 0.75f)) },
@@ -505,6 +528,12 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                             LazyVerticalGrid(columns = GridCells.Fixed(4), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
                                 items(drawerApps, key = { it.packageName }) { app ->
                                     val isPhoneApp = app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true)
+                                    val isSmsApp = app.originalName.equals("Messages", true) || app.originalName.equals("Messaging", true)
+                                    val badgeCount = when {
+                                        isPhoneApp -> missedCallCount
+                                        isSmsApp -> unreadSmsCount
+                                        else -> 0
+                                    }
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).combinedClickable(
@@ -515,7 +544,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                         Box(contentAlignment = Alignment.TopEnd) {
                                             if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
                                             else Box(Modifier.size(64.dp).background(activeTheme.cardColor, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
-                                            if (isPhoneApp && missedCallCount > 0) {
+                                            if (badgeCount > 0) {
                                                 Box(
                                                     Modifier.defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
                                                         .background(Color(0xFFD32F2F), CircleShape)
@@ -524,7 +553,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     Text(
-                                                        if (missedCallCount > 9) "9+" else missedCallCount.toString(),
+                                                        if (badgeCount > 9) "9+" else badgeCount.toString(),
                                                         color = Color.White,
                                                         fontSize = 11.sp,
                                                         fontWeight = FontWeight.Bold
@@ -543,7 +572,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             }
         }
     }
-        pinDialogApp?.let { target ->
+    pinDialogApp?.let { target ->
         val isPinned = target.packageName in homeSlots
         AlertDialog(
             onDismissRequest = { pinDialogApp = null },
@@ -682,6 +711,19 @@ fun countUnreadMissedCalls(context: Context): Int {
             arrayOf(CallLog.Calls._ID),
             "${CallLog.Calls.TYPE} = ? AND ${CallLog.Calls.NEW} = 1",
             arrayOf(CallLog.Calls.MISSED_TYPE.toString()),
+            null
+        )?.use { it.count } ?: 0
+    }.getOrDefault(0)
+}
+
+fun countUnreadSms(context: Context): Int {
+    if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED) return 0
+    return runCatching {
+        context.contentResolver.query(
+            Telephony.Sms.Inbox.CONTENT_URI,
+            arrayOf(Telephony.Sms._ID),
+            "${Telephony.Sms.READ} = 0",
+            null,
             null
         )?.use { it.count } ?: 0
     }.getOrDefault(0)
