@@ -31,12 +31,15 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
@@ -54,7 +57,9 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        homeTrigger++
+        if (intent.hasCategory(Intent.CATEGORY_HOME)) {
+            homeTrigger++
+        }
     }
 }
 
@@ -62,6 +67,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun HomeDialectScreen(homeTrigger: Int = 0) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val dialects = remember { DialectRepository.loadAllDialects(context) }
     val savedId by DialectRepository.getSelectedDialectId(context).collectAsState(initial = null)
@@ -71,6 +77,18 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     LaunchedEffect(Unit) { BillingManager.init(context) }
     val isSubscribed by BillingManager.isSubscribed.collectAsState()
     var trialExpired by remember { mutableStateOf(BillingManager.isTrialExpired(context)) }
+
+    var appRefreshKey by remember { mutableIntStateOf(0) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                appRefreshKey++
+                BillingManager.refreshPurchases()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     var searchQuery by remember { mutableStateOf("") }
     var showSetupDialog by remember { mutableStateOf(false) }
@@ -98,7 +116,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         }
     }
 
-    val allApps = remember(activeId) { loadTranslatedApps(context, activeId) }
+    val allApps = remember(activeId, appRefreshKey) { loadTranslatedApps(context, activeId) }
     var homeSlots by remember(allApps) { mutableStateOf(loadHomeSlots(context, allApps)) }
     val totalHPages = remember(homeSlots) { (homeSlots.size / 16).coerceAtLeast(2) }
     val drawerApps = remember(searchQuery, allApps) {
@@ -382,21 +400,69 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         val isPinned = target.packageName in homeSlots
         AlertDialog(
             onDismissRequest = { pinDialogApp = null },
-            title = { Text(target.translatedName) },
-            text = { Text(if (isPinned) "Remove from Home Screen?" else "Add to Home Screen?") },
-            confirmButton = {
-                TextButton(onClick = {
-                    val updated = homeSlots.toMutableList()
-                    if (isPinned) {
-                        for (i in updated.indices) if (updated[i] == target.packageName) updated[i] = ""
-                    } else {
-                        val emptyIdx = updated.indexOfFirst { it.isEmpty() }
-                        if (emptyIdx != -1) updated[emptyIdx] = target.packageName
-                        else updated.addAll(listOf(target.packageName) + List(15) { "" })
+            title = { Text(target.translatedName, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            val updated = homeSlots.toMutableList()
+                            if (isPinned) {
+                                for (i in updated.indices) if (updated[i] == target.packageName) updated[i] = ""
+                            } else {
+                                val emptyIdx = updated.indexOfFirst { it.isEmpty() }
+                                if (emptyIdx != -1) updated[emptyIdx] = target.packageName
+                                else updated.addAll(listOf(target.packageName) + List(15) { "" })
+                            }
+                            homeSlots = updated; saveHomeSlots(context, updated); pinDialogApp = null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(if (isPinned) Icons.Default.RemoveCircleOutline else Icons.Default.AddToHomeScreen, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (isPinned) "Remove from Home Screen" else "Add to Home Screen")
                     }
-                    homeSlots = updated; saveHomeSlots(context, updated); pinDialogApp = null
-                }) { Text(if (isPinned) "Remove" else "Add") }
+                    OutlinedButton(
+                        onClick = {
+                            val pkg = target.packageName
+                            pinDialogApp = null
+                            openAppInfoSettings(context, pkg)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Info, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("App Info & Settings")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val pkg = target.packageName
+                            val label = target.originalName
+                            pinDialogApp = null
+                            shareAppPackage(context, label, pkg)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Share, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Share App")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val pkg = target.packageName
+                            pinDialogApp = null
+                            uninstallAppPackage(context, pkg)
+                        },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFD32F2F)),
+                        border = BorderStroke(1.dp, Color(0xFFD32F2F)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Delete, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Uninstall App")
+                    }
+                }
             },
+            confirmButton = {},
             dismissButton = { TextButton(onClick = { pinDialogApp = null }) { Text("Cancel") } }
         )
     }
@@ -454,6 +520,31 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
 
     if (trialExpired) {
         SubscriptionPaywallDialog(activePack = activePack)
+    }
+}
+fun uninstallAppPackage(context: Context, packageName: String) {
+    val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:$packageName")).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(intent) }
+}
+
+fun openAppInfoSettings(context: Context, packageName: String) {
+    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(intent) }
+}
+
+fun shareAppPackage(context: Context, appName: String, packageName: String) {
+    val playUrl = "https://" + "play." + "google.com" + "/store/apps/details?id=$packageName"
+    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, appName)
+        putExtra(Intent.EXTRA_TEXT, "$appName: $playUrl")
+    }
+    runCatching {
+        context.startActivity(Intent.createChooser(sendIntent, "Share $appName").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }
 
