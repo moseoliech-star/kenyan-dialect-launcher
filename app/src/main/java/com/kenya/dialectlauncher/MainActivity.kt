@@ -79,9 +79,10 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     }
     val savedFlowId by DialectRepository.getSelectedDialectId(context).collectAsState(initial = null)
     LaunchedEffect(savedFlowId) {
-        if (!savedFlowId.isNullOrBlank() && savedFlowId != selectedDialectId) {
-            selectedDialectId = savedFlowId
-            prefs.edit().putString("instant_dialect_id", savedFlowId).apply()
+        val flowId = savedFlowId
+        if (!flowId.isNullOrBlank() && flowId != selectedDialectId) {
+            selectedDialectId = flowId
+            prefs.edit().putString("instant_dialect_id", flowId).apply()
         }
     }
 
