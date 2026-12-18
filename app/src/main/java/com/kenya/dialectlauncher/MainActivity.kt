@@ -1,10 +1,14 @@
 package com.kenya.dialectlauncher
 
+import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.provider.CallLog
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
@@ -14,6 +18,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -38,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.*
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import kotlinx.coroutines.Dispatchers
@@ -94,6 +100,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     LaunchedEffect(Unit) { BillingManager.init(context) }
     val isSubscribed by BillingManager.isSubscribed.collectAsState()
     var trialExpired by remember { mutableStateOf(BillingManager.isTrialExpired(context)) }
+    var missedCallCount by remember { mutableIntStateOf(countUnreadMissedCalls(context)) }
     var installedCount by remember { mutableIntStateOf(-1) }
     var appRefreshKey by remember { mutableIntStateOf(0) }
     DisposableEffect(lifecycleOwner) {
@@ -106,6 +113,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                     appRefreshKey++
                 }
                 installedCount = currentCount
+                missedCallCount = countUnreadMissedCalls(context)
                 BillingManager.refreshPurchases()
             }
         }
@@ -175,8 +183,14 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     }
 
     if (showPhoneScreen && !trialExpired) {
-        BackHandler { showPhoneScreen = false }
-        DialectPhoneScreen(dialectId = activeId) { showPhoneScreen = false }
+        BackHandler {
+            showPhoneScreen = false
+            missedCallCount = countUnreadMissedCalls(context)
+        }
+        DialectPhoneScreen(dialectId = activeId) {
+            showPhoneScreen = false
+            missedCallCount = countUnreadMissedCalls(context)
+        }
         return
     }
     BackHandler {
@@ -205,7 +219,21 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         if (customWallpaper != null) {
             Image(customWallpaper!!, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
-        Box(Modifier.fillMaxSize().then(bgModifier).statusBarsPadding().navigationBarsPadding()) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .then(bgModifier)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .pointerInput(Unit) {
+                    var totalDy = 0f
+                    detectVerticalDragGestures(
+                        onDragStart = { totalDy = 0f },
+                        onVerticalDrag = { _, dragAmount -> totalDy += dragAmount },
+                        onDragEnd = { if (totalDy > 95f) expandNotificationShade(context) }
+                    )
+                }
+        ) {
             Column(Modifier.fillMaxSize()) {
                 Surface(
                     onClick = { showSetupDialog = true },
@@ -320,6 +348,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                     val slotIdx = baseSlot + r * 4 + c
                                                     val pkg = homeSlots.getOrElse(slotIdx) { "" }
                                                     val app = if (pkg.isNotEmpty()) appMap[pkg] else null
+                                                    val isPhoneApp = app != null && (app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true))
                                                     val isDragging = draggingSlot == slotIdx
                                                     val latestSlots by rememberUpdatedState(homeSlots)
                                                     val latestSlotIdx by rememberUpdatedState(slotIdx)
@@ -384,6 +413,21 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                                             },
                                                                             contentAlignment = Alignment.Center
                                                                         ) { Icon(Icons.Default.Close, "Remove", tint = Color.White, modifier = Modifier.size(15.dp)) }
+                                                                    } else if (isPhoneApp && missedCallCount > 0) {
+                                                                        Box(
+                                                                            Modifier.defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
+                                                                                .background(Color(0xFFD32F2F), CircleShape)
+                                                                                .border(1.5.dp, Color.White, CircleShape)
+                                                                                .padding(horizontal = 5.dp),
+                                                                            contentAlignment = Alignment.Center
+                                                                        ) {
+                                                                            Text(
+                                                                                if (missedCallCount > 9) "9+" else missedCallCount.toString(),
+                                                                                color = Color.White,
+                                                                                fontSize = 11.sp,
+                                                                                fontWeight = FontWeight.Bold
+                                                                            )
+                                                                        }
                                                                     }
                                                                 }
                                                                 Spacer(Modifier.height(4.dp))
@@ -397,11 +441,47 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                     }
                                 }
                             }
+                            Row(
+                                Modifier.fillMaxWidth().padding(bottom = 2.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                for (p in 0 until totalHPages) {
+                                    val selected = horizontalPager.currentPage == p
+                                    Box(
+                                        Modifier
+                                            .padding(horizontal = 4.dp)
+                                            .size(if (selected) 8.dp else 6.dp)
+                                            .background(
+                                                if (selected) activeTheme.accent else Color.White.copy(alpha = 0.45f),
+                                                CircleShape
+                                            )
+                                    )
+                                }
+                                if (editFrontPage && totalHPages < 5) {
+                                    Spacer(Modifier.width(8.dp))
+                                    Surface(
+                                        onClick = {
+                                            val updated = homeSlots + List(16) { "" }
+                                            homeSlots = updated
+                                            saveHomeSlots(context, updated)
+                                            scope.launch { horizontalPager.animateScrollToPage(totalHPages) }
+                                        },
+                                        shape = CircleShape,
+                                        color = activeTheme.accent,
+                                        modifier = Modifier.size(20.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Default.Add, "Add Page", tint = Color.Black, modifier = Modifier.size(14.dp))
+                                        }
+                                    }
+                                }
+                            }
                             Column(
                                 Modifier.fillMaxWidth().clickable {
                                     editFrontPage = false
                                     scope.launch { verticalPager.animateScrollToPage(1) }
-                                }.padding(vertical = 8.dp),
+                                }.padding(vertical = 6.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
                                 Icon(Icons.Default.KeyboardArrowUp, null, tint = Color.White.copy(alpha = 0.85f))
@@ -409,7 +489,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                             }
                         }
                     } else {
-                        Column(Modifier.fillMaxSize()) {
+  Column(Modifier.fillMaxSize()) {
                             OutlinedTextField(
                                 value = searchQuery, onValueChange = { searchQuery = it }, singleLine = true, shape = RoundedCornerShape(24.dp),
                                 placeholder = { Text(activePack?.status_and_alerts?.get("search_placeholder") ?: "Search app...", color = Color.White.copy(alpha = 0.75f)) },
@@ -424,6 +504,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                             )
                             LazyVerticalGrid(columns = GridCells.Fixed(4), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
                                 items(drawerApps, key = { it.packageName }) { app ->
+                                    val isPhoneApp = app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true)
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).combinedClickable(
@@ -431,8 +512,26 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                             onLongClick = { pinDialogApp = app }
                                         ).padding(vertical = 4.dp)
                                     ) {
-                                        if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
-                                        else Box(Modifier.size(64.dp).background(activeTheme.cardColor, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
+                                        Box(contentAlignment = Alignment.TopEnd) {
+                                            if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
+                                            else Box(Modifier.size(64.dp).background(activeTheme.cardColor, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
+                                            if (isPhoneApp && missedCallCount > 0) {
+                                                Box(
+                                                    Modifier.defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
+                                                        .background(Color(0xFFD32F2F), CircleShape)
+                                                        .border(1.5.dp, Color.White, CircleShape)
+                                                        .padding(horizontal = 5.dp),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        if (missedCallCount > 9) "9+" else missedCallCount.toString(),
+                                                        color = Color.White,
+                                                        fontSize = 11.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
+                                            }
+                                        }
                                         Spacer(Modifier.height(6.dp))
                                         Text(app.translatedName, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                     }
@@ -444,7 +543,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             }
         }
     }
-    pinDialogApp?.let { target ->
+        pinDialogApp?.let { target ->
         val isPinned = target.packageName in homeSlots
         AlertDialog(
             onDismissRequest = { pinDialogApp = null },
@@ -575,6 +674,28 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         SubscriptionPaywallDialog(activePack = activePack)
     }
 }
+fun countUnreadMissedCalls(context: Context): Int {
+    if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) return 0
+    return runCatching {
+        context.contentResolver.query(
+            CallLog.Calls.CONTENT_URI,
+            arrayOf(CallLog.Calls._ID),
+            "${CallLog.Calls.TYPE} = ? AND ${CallLog.Calls.NEW} = 1",
+            arrayOf(CallLog.Calls.MISSED_TYPE.toString()),
+            null
+        )?.use { it.count } ?: 0
+    }.getOrDefault(0)
+}
+
+@SuppressLint("WrongConstant", "PrivateApi")
+fun expandNotificationShade(context: Context) {
+    runCatching {
+        val service = context.getSystemService("statusbar")
+        val statusBarManager = Class.forName("android.app.StatusBarManager")
+        statusBarManager.getMethod("expandNotificationsPanel").invoke(service)
+    }
+}
+
 fun uninstallAppPackage(context: Context, packageName: String) {
     val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:$packageName")).apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
