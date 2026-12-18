@@ -2,6 +2,7 @@ package com.kenya.dialectlauncher
 
 import android.Manifest
 import android.accounts.AccountManager
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -126,6 +127,9 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     }
 
     LaunchedEffect(Unit) { if (!ok) launcher.launch(perms) }
+    LaunchedEffect(ok) {
+        if (ok) markMissedCallsAsRead(context)
+    }
     val logs = remember(ok, refreshTrigger) { if (ok) fetchCallLogs(context) else emptyList() }
     val contacts = remember(ok, refreshTrigger) { if (ok) fetchContacts(context) else emptyList() }
     val contactsByDigits = remember(contacts) {
@@ -457,6 +461,19 @@ fun NumberActionDialog(
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
 }
+fun markMissedCallsAsRead(context: Context) {
+    if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALL_LOG) != PackageManager.PERMISSION_GRANTED) return
+    runCatching {
+        val values = ContentValues().apply { put(CallLog.Calls.NEW, 0) }
+        context.contentResolver.update(
+            CallLog.Calls.CONTENT_URI,
+            values,
+            "${CallLog.Calls.TYPE} = ? AND ${CallLog.Calls.NEW} = 1",
+            arrayOf(CallLog.Calls.MISSED_TYPE.toString())
+        )
+    }
+}
+
 fun normalizeKenyanDigits(number: String): String {
     val digits = number.filter { it.isDigit() }
     return when {
