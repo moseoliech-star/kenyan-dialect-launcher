@@ -93,8 +93,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     LaunchedEffect(Unit) { BillingManager.init(context) }
     val isSubscribed by BillingManager.isSubscribed.collectAsState()
     var trialExpired by remember { mutableStateOf(BillingManager.isTrialExpired(context)) }
-
-        var installedCount by remember { mutableIntStateOf(-1) }
+    var installedCount by remember { mutableIntStateOf(-1) }
     var appRefreshKey by remember { mutableIntStateOf(0) }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -444,7 +443,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             }
         }
     }
-
     pinDialogApp?.let { target ->
         val isPinned = target.packageName in homeSlots
         AlertDialog(
