@@ -40,8 +40,10 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.*
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
@@ -69,27 +71,47 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
+    val prefs = remember { context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE) }
     val dialects = remember { DialectRepository.loadAllDialects(context) }
-    val savedId by DialectRepository.getSelectedDialectId(context).collectAsState(initial = null)
-    val activePack = dialects.find { it.meta.dialect_id == savedId } ?: dialects.firstOrNull()
-    val activeId = activePack?.meta?.dialect_id ?: "dholuo"
+
+    var selectedDialectId by remember {
+        mutableStateOf(prefs.getString("instant_dialect_id", null) ?: "dholuo")
+    }
+    val savedFlowId by DialectRepository.getSelectedDialectId(context).collectAsState(initial = null)
+    LaunchedEffect(savedFlowId) {
+        if (!savedFlowId.isNullOrBlank() && savedFlowId != selectedDialectId) {
+            selectedDialectId = savedFlowId
+            prefs.edit().putString("instant_dialect_id", savedFlowId).apply()
+        }
+    }
+
+    val activePack = remember(selectedDialectId, dialects) {
+        dialects.find { it.meta.dialect_id == selectedDialectId } ?: dialects.firstOrNull()
+    }
+    val activeId = activePack?.meta?.dialect_id ?: selectedDialectId
 
     LaunchedEffect(Unit) { BillingManager.init(context) }
     val isSubscribed by BillingManager.isSubscribed.collectAsState()
     var trialExpired by remember { mutableStateOf(BillingManager.isTrialExpired(context)) }
 
+    var installedCount by remember { mutableIntStateOf(-1) }
     var appRefreshKey by remember { mutableIntStateOf(0) }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                appRefreshKey++
+                val currentCount = runCatching {
+                    context.packageManager.getInstalledApplications(0).size
+                }.getOrDefault(installedCount)
+                if (installedCount != -1 && currentCount != installedCount) {
+                    appRefreshKey++
+                }
+                installedCount = currentCount
                 BillingManager.refreshPurchases()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-
     var searchQuery by remember { mutableStateOf("") }
     var showSetupDialog by remember { mutableStateOf(false) }
     var showPhoneScreen by remember { mutableStateOf(false) }
@@ -102,6 +124,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     var draggingSlot by remember { mutableIntStateOf(-1) }
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
     val activeTheme = launcherThemes[(if (themeIndex == 0) 0 else themeIndex - 1) % launcherThemes.size]
+
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) customWallpaper = saveWallpaperFromUri(context, uri)
     }
@@ -116,8 +139,23 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         }
     }
 
-    val allApps = remember(activeId, appRefreshKey) { loadTranslatedApps(context, activeId) }
-    var homeSlots by remember(allApps) { mutableStateOf(loadHomeSlots(context, allApps)) }
+    var rawApps by remember { mutableStateOf<List<InstalledAppInfo>>(emptyList()) }
+    LaunchedEffect(appRefreshKey) {
+        rawApps = withContext(Dispatchers.IO) { loadTranslatedApps(context, "en") }
+    }
+    val allApps = remember(rawApps, activeId) {
+        rawApps.map { app ->
+            app.copy(translatedName = translateAppLabel(app.originalName, activeId))
+        }.sortedBy { it.translatedName.lowercase() }
+    }
+    var homeSlots by remember { mutableStateOf(loadSavedSlotsOnly(context)) }
+    LaunchedEffect(allApps) {
+        if (allApps.isNotEmpty() && homeSlots.all { it.isEmpty() }) {
+            val defaults = buildDefaultSlots(allApps)
+            homeSlots = defaults
+            saveHomeSlots(context, defaults)
+        }
+    }
     val totalHPages = remember(homeSlots) { (homeSlots.size / 16).coerceAtLeast(2) }
     val drawerApps = remember(searchQuery, allApps) {
         if (searchQuery.isBlank()) allApps
@@ -149,6 +187,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             scope.launch { horizontalPager.animateScrollToPage(0) }
         }
     }
+
     val bgModifier = when {
         customWallpaper != null -> Modifier.background(Color.Black.copy(alpha = 0.25f))
         themeIndex == 0 -> Modifier.background(Color.Black.copy(alpha = 0.22f))
@@ -162,7 +201,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         val allWord = activePack?.phone_ui?.get("tab_all") ?: "All"
         "Apps $allWord"
     }
-
     Box(Modifier.fillMaxSize()) {
         if (customWallpaper != null) {
             Image(customWallpaper!!, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -271,6 +309,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                 modifier = Modifier.weight(1f).fillMaxWidth()
                             ) { hPage ->
                                 val baseSlot = hPage * 16
+                                val appMap = remember(allApps) { allApps.associateBy { it.packageName } }
                                 BoxWithConstraints(Modifier.fillMaxSize()) {
                                     val colW = (constraints.maxWidth / 4f).coerceAtLeast(1f)
                                     val rowH = (constraints.maxHeight / 4f).coerceAtLeast(1f)
@@ -280,9 +319,13 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                 for (c in 0..3) {
                                                     val slotIdx = baseSlot + r * 4 + c
                                                     val pkg = homeSlots.getOrElse(slotIdx) { "" }
-                                                    val app = if (pkg.isNotEmpty()) allApps.find { it.packageName == pkg } else null
+                                                    val app = if (pkg.isNotEmpty()) appMap[pkg] else null
                                                     val isDragging = draggingSlot == slotIdx
-                                                    val currentSlots by rememberUpdatedState(homeSlots)
+                                                    val latestSlots by rememberUpdatedState(homeSlots)
+                                                    val latestSlotIdx by rememberUpdatedState(slotIdx)
+                                                    val latestBase by rememberUpdatedState(baseSlot)
+                                                    val latestColW by rememberUpdatedState(colW)
+                                                    val latestRowH by rememberUpdatedState(rowH)
                                                     Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
                                                         if (app != null) {
                                                             Column(
@@ -298,22 +341,28 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                                     .clip(RoundedCornerShape(12.dp))
                                                                     .clickable {
                                                                         if (editFrontPage) {
-                                                                            val updated = currentSlots.toMutableList().apply { this[slotIdx] = "" }
+                                                                            val updated = latestSlots.toMutableList().apply { this[latestSlotIdx] = "" }
                                                                             homeSlots = updated; saveHomeSlots(context, updated)
                                                                         } else openLauncherApp(context, app) { showPhoneScreen = true }
                                                                     }
-                                                                    .pointerInput(slotIdx) {
+                                                                    .pointerInput(Unit) {
                                                                         detectDragGesturesAfterLongPress(
-                                                                            onDragStart = { draggingSlot = slotIdx; dragOffset = Offset.Zero },
-                                                                            onDrag = { change, amount -> change.consume(); dragOffset += amount },
+                                                                            onDragStart = {
+                                                                                draggingSlot = latestSlotIdx
+                                                                                dragOffset = Offset.Zero
+                                                                            },
+                                                                            onDrag = { change, amount ->
+                                                                                change.consume()
+                                                                                dragOffset += amount
+                                                                            },
                                                                             onDragEnd = {
-                                                                                val targetCol = (c + (dragOffset.x / colW).roundToInt()).coerceIn(0, 3)
-                                                                                val targetRow = (r + (dragOffset.y / rowH).roundToInt()).coerceIn(0, 3)
-                                                                                val targetSlot = baseSlot + targetRow * 4 + targetCol
-                                                                                if (targetSlot != slotIdx && targetSlot in currentSlots.indices) {
-                                                                                    val updated = currentSlots.toMutableList()
-                                                                                    val moved = updated[slotIdx]
-                                                                                    updated[slotIdx] = updated[targetSlot]
+                                                                                val targetCol = (c + (dragOffset.x / latestColW).roundToInt()).coerceIn(0, 3)
+                                                                                val targetRow = (r + (dragOffset.y / latestRowH).roundToInt()).coerceIn(0, 3)
+                                                                                val targetSlot = latestBase + targetRow * 4 + targetCol
+                                                                                if (targetSlot != latestSlotIdx && targetSlot in latestSlots.indices) {
+                                                                                    val updated = latestSlots.toMutableList()
+                                                                                    val moved = updated[latestSlotIdx]
+                                                                                    updated[latestSlotIdx] = updated[targetSlot]
                                                                                     updated[targetSlot] = moved
                                                                                     homeSlots = updated; saveHomeSlots(context, updated)
                                                                                 }
@@ -330,7 +379,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                                     if (editFrontPage) {
                                                                         Box(
                                                                             Modifier.size(24.dp).background(Color(0xFFD32F2F), CircleShape).clickable {
-                                                                                val updated = currentSlots.toMutableList().apply { this[slotIdx] = "" }
+                                                                                val updated = latestSlots.toMutableList().apply { this[latestSlotIdx] = "" }
                                                                                 homeSlots = updated; saveHomeSlots(context, updated)
                                                                             },
                                                                             contentAlignment = Alignment.Center
@@ -466,6 +515,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             dismissButton = { TextButton(onClick = { pinDialogApp = null }) { Text("Cancel") } }
         )
     }
+
     if (showSetupDialog) {
         var dialectFilter by remember { mutableStateOf("") }
         val filteredDialects = remember(dialectFilter, dialects) {
@@ -488,7 +538,12 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                         filteredDialects.forEach { d ->
                             val selected = d.meta.dialect_id == activePack?.meta?.dialect_id
                             OutlinedButton(
-                                onClick = { scope.launch { DialectRepository.saveSelectedDialectId(context, d.meta.dialect_id) }; showSetupDialog = false },
+                                onClick = {
+                                    selectedDialectId = d.meta.dialect_id
+                                    prefs.edit().putString("instant_dialect_id", d.meta.dialect_id).apply()
+                                    scope.launch { DialectRepository.saveSelectedDialectId(context, d.meta.dialect_id) }
+                                    showSetupDialog = false
+                                },
                                 colors = if (selected) ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFE8F5E9)) else ButtonDefaults.outlinedButtonColors(),
                                 modifier = Modifier.fillMaxWidth()
                             ) { Text("${d.meta.display_name} (${d.meta.english_name})") }
@@ -522,6 +577,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         SubscriptionPaywallDialog(activePack = activePack)
     }
 }
+
 fun uninstallAppPackage(context: Context, packageName: String) {
     val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:$packageName")).apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -561,13 +617,17 @@ fun openLauncherApp(context: Context, app: InstalledAppInfo, onOpenDialer: () ->
     else context.packageManager.getLaunchIntentForPackage(app.packageName)?.let { context.startActivity(it) }
 }
 
-fun loadHomeSlots(context: Context, allApps: List<InstalledAppInfo>): List<String> {
+fun loadSavedSlotsOnly(context: Context): List<String> {
     val saved = context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE).getString("home_slots_v2", null)
     if (saved != null) {
         val list = saved.split("|").toMutableList()
         while (list.size < 32) list.add("")
         return list
     }
+    return List(32) { "" }
+}
+
+fun buildDefaultSlots(allApps: List<InstalledAppInfo>): List<String> {
     val priority = listOf("phone", "dialer", "messages", "messaging", "sim toolkit", "camera")
     val defaults = priority.mapNotNull { key -> allApps.find { it.originalName.equals(key, true) }?.packageName }.distinct().take(4)
     val slots = MutableList(32) { "" }
