@@ -94,7 +94,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     val isSubscribed by BillingManager.isSubscribed.collectAsState()
     var trialExpired by remember { mutableStateOf(BillingManager.isTrialExpired(context)) }
 
-    var installedCount by remember { mutableIntStateOf(-1) }
+        var installedCount by remember { mutableIntStateOf(-1) }
     var appRefreshKey by remember { mutableIntStateOf(0) }
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -112,6 +112,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+
     var searchQuery by remember { mutableStateOf("") }
     var showSetupDialog by remember { mutableStateOf(false) }
     var showPhoneScreen by remember { mutableStateOf(false) }
@@ -138,7 +139,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             delay(15_000L)
         }
     }
-
     var rawApps by remember { mutableStateOf<List<InstalledAppInfo>>(emptyList()) }
     LaunchedEffect(appRefreshKey) {
         rawApps = withContext(Dispatchers.IO) { loadTranslatedApps(context, "en") }
@@ -187,7 +187,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             scope.launch { horizontalPager.animateScrollToPage(0) }
         }
     }
-
     val bgModifier = when {
         customWallpaper != null -> Modifier.background(Color.Black.copy(alpha = 0.25f))
         themeIndex == 0 -> Modifier.background(Color.Black.copy(alpha = 0.22f))
@@ -201,6 +200,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         val allWord = activePack?.phone_ui?.get("tab_all") ?: "All"
         "Apps $allWord"
     }
+
     Box(Modifier.fillMaxSize()) {
         if (customWallpaper != null) {
             Image(customWallpaper!!, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -515,7 +515,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             dismissButton = { TextButton(onClick = { pinDialogApp = null }) { Text("Cancel") } }
         )
     }
-
     if (showSetupDialog) {
         var dialectFilter by remember { mutableStateOf("") }
         val filteredDialects = remember(dialectFilter, dialects) {
@@ -577,7 +576,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         SubscriptionPaywallDialog(activePack = activePack)
     }
 }
-
 fun uninstallAppPackage(context: Context, packageName: String) {
     val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:$packageName")).apply {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
