@@ -227,7 +227,6 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                         items(filtered, key = { "${it.id}|${it.number}" }) { c ->
                             ListItem(
                                 headlineContent = { Text(c.name, fontWeight = FontWeight.SemiBold) },
-                                supportingContent = { Text(c.number) },
                                 leadingContent = {
                                     Box(Modifier.size(40.dp).background(Color(0xFF1B5E20), CircleShape), contentAlignment = Alignment.Center) {
                                         Text(c.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
@@ -302,7 +301,6 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
             }
         }
     }
-
     if (confirmClearLogs) {
         AlertDialog(
             onDismissRequest = { confirmClearLogs = false },
@@ -379,7 +377,12 @@ fun NumberActionDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(existingContact?.name ?: number.ifBlank { actions.newNumber })
+            Column {
+                Text(existingContact?.name ?: number.ifBlank { actions.newNumber })
+                if (existingContact != null && number.isNotBlank()) {
+                    Text(number, fontSize = 14.sp, color = Color(0xFF455A64))
+                }
+            }
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -387,19 +390,19 @@ fun NumberActionDialog(
                     OutlinedButton(onClick = { onCopy(); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
                         Text(actions.copy)
                     }
-                    OutlinedButton(onClick = { openSms(context, number); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { openSms(context, number) }, modifier = Modifier.fillMaxWidth()) {
                         Text(actions.sms)
                     }
-                    OutlinedButton(onClick = { openWhatsAppPackage(context, number, "com.whatsapp"); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { openWhatsAppPackage(context, number, "com.whatsapp") }, modifier = Modifier.fillMaxWidth()) {
                         Text("WhatsApp")
                     }
-                    OutlinedButton(onClick = { openWhatsAppPackage(context, number, "com.whatsapp.w4b"); onDismiss() }, modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { openWhatsAppPackage(context, number, "com.whatsapp.w4b") }, modifier = Modifier.fillMaxWidth()) {
                         Text("WhatsApp Business")
                     }
                 }
                 if (existingContact != null) {
                     Button(
-                        onClick = { editExistingContact(context, existingContact); onDismiss() },
+                        onClick = { editExistingContact(context, existingContact) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(actions.editContact)
@@ -423,12 +426,12 @@ fun NumberActionDialog(
                             googleAccounts.forEach { email ->
                                 DropdownMenuItem(
                                     text = { Text("Gmail: $email") },
-                                    onClick = { accountMenuOpen = false; saveNewContact(context, number, email); onDismiss() }
+                                    onClick = { accountMenuOpen = false; saveNewContact(context, number, email) }
                                 )
                             }
                             DropdownMenuItem(
                                 text = { Text("Google / Gmail (Choose in Contacts)") },
-                                onClick = { accountMenuOpen = false; saveNewContact(context, number, null); onDismiss() }
+                                onClick = { accountMenuOpen = false; saveNewContact(context, number, null) }
                             )
                         }
                     }
