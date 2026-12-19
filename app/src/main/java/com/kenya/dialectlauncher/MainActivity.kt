@@ -10,7 +10,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.CallLog
 import android.provider.Settings
-import android.provider.Telephony
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -102,20 +101,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     val isSubscribed by BillingManager.isSubscribed.collectAsState()
     var trialExpired by remember { mutableStateOf(BillingManager.isTrialExpired(context)) }
     var missedCallCount by remember { mutableIntStateOf(countUnreadMissedCalls(context)) }
-    var unreadSmsCount by remember { mutableIntStateOf(countUnreadSms(context)) }
-    val badgePermLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) {
-        missedCallCount = countUnreadMissedCalls(context)
-        unreadSmsCount = countUnreadSms(context)
-    }
-    LaunchedEffect(Unit) {
-        val needed = arrayOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_SMS).filter {
-            ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
-        }
-        if (needed.isNotEmpty()) badgePermLauncher.launch(needed.toTypedArray())
-    }
-
     var installedCount by remember { mutableIntStateOf(-1) }
     var appRefreshKey by remember { mutableIntStateOf(0) }
     DisposableEffect(lifecycleOwner) {
@@ -129,7 +114,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                 }
                 installedCount = currentCount
                 missedCallCount = countUnreadMissedCalls(context)
-                unreadSmsCount = countUnreadSms(context)
                 BillingManager.refreshPurchases()
             }
         }
@@ -149,6 +133,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     var draggingSlot by remember { mutableIntStateOf(-1) }
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
     val activeTheme = launcherThemes[(if (themeIndex == 0) 0 else themeIndex - 1) % launcherThemes.size]
+
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) customWallpaper = saveWallpaperFromUri(context, uri)
     }
@@ -160,11 +145,9 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             currentDate = formatDialectDate(now, activeId)
             trialExpired = !isSubscribed && BillingManager.remainingTrialMillis(context) <= 0L
             missedCallCount = countUnreadMissedCalls(context)
-            unreadSmsCount = countUnreadSms(context)
             delay(15_000L)
         }
     }
-
     var rawApps by remember { mutableStateOf<List<InstalledAppInfo>>(emptyList()) }
     LaunchedEffect(appRefreshKey) {
         rawApps = withContext(Dispatchers.IO) { loadTranslatedApps(context, "en") }
@@ -191,6 +174,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     }
     val verticalPager = rememberPagerState(initialPage = 0, pageCount = { 2 })
     val horizontalPager = rememberPagerState(initialPage = 0, pageCount = { totalHPages })
+
     LaunchedEffect(homeTrigger) {
         if (homeTrigger > 0) {
             showPhoneScreen = false; showSetupDialog = false; editFrontPage = false; searchQuery = ""
@@ -218,7 +202,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             scope.launch { horizontalPager.animateScrollToPage(0) }
         }
     }
-
     val bgModifier = when {
         customWallpaper != null -> Modifier.background(Color.Black.copy(alpha = 0.25f))
         themeIndex == 0 -> Modifier.background(Color.Black.copy(alpha = 0.22f))
@@ -232,6 +215,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         val allWord = activePack?.phone_ui?.get("tab_all") ?: "All"
         "Apps $allWord"
     }
+
     Box(Modifier.fillMaxSize()) {
         if (customWallpaper != null) {
             Image(customWallpaper!!, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -366,12 +350,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                     val pkg = homeSlots.getOrElse(slotIdx) { "" }
                                                     val app = if (pkg.isNotEmpty()) appMap[pkg] else null
                                                     val isPhoneApp = app != null && (app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true))
-                                                    val isSmsApp = app != null && (app.originalName.equals("Messages", true) || app.originalName.equals("Messaging", true))
-                                                    val badgeCount = when {
-                                                        isPhoneApp -> missedCallCount
-                                                        isSmsApp -> unreadSmsCount
-                                                        else -> 0
-                                                    }
                                                     val isDragging = draggingSlot == slotIdx
                                                     val latestSlots by rememberUpdatedState(homeSlots)
                                                     val latestSlotIdx by rememberUpdatedState(slotIdx)
@@ -436,7 +414,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                                             },
                                                                             contentAlignment = Alignment.Center
                                                                         ) { Icon(Icons.Default.Close, "Remove", tint = Color.White, modifier = Modifier.size(15.dp)) }
-                                                                    } else if (badgeCount > 0) {
+                                                                    } else if (isPhoneApp && missedCallCount > 0) {
                                                                         Box(
                                                                             Modifier.defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
                                                                                 .background(Color(0xFFD32F2F), CircleShape)
@@ -445,7 +423,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                                             contentAlignment = Alignment.Center
                                                                         ) {
                                                                             Text(
-                                                                                if (badgeCount > 9) "9+" else badgeCount.toString(),
+                                                                                if (missedCallCount > 9) "9+" else missedCallCount.toString(),
                                                                                 color = Color.White,
                                                                                 fontSize = 11.sp,
                                                                                 fontWeight = FontWeight.Bold
@@ -512,7 +490,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                             }
                         }
                     } else {
-                        Column(Modifier.fillMaxSize()) {
+Column(Modifier.fillMaxSize()) {
                             OutlinedTextField(
                                 value = searchQuery, onValueChange = { searchQuery = it }, singleLine = true, shape = RoundedCornerShape(24.dp),
                                 placeholder = { Text(activePack?.status_and_alerts?.get("search_placeholder") ?: "Search app...", color = Color.White.copy(alpha = 0.75f)) },
@@ -528,12 +506,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                             LazyVerticalGrid(columns = GridCells.Fixed(4), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
                                 items(drawerApps, key = { it.packageName }) { app ->
                                     val isPhoneApp = app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true)
-                                    val isSmsApp = app.originalName.equals("Messages", true) || app.originalName.equals("Messaging", true)
-                                    val badgeCount = when {
-                                        isPhoneApp -> missedCallCount
-                                        isSmsApp -> unreadSmsCount
-                                        else -> 0
-                                    }
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).combinedClickable(
@@ -544,7 +516,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                         Box(contentAlignment = Alignment.TopEnd) {
                                             if (app.icon != null) Image(app.icon, app.translatedName, modifier = Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)))
                                             else Box(Modifier.size(64.dp).background(activeTheme.cardColor, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) { Icon(Icons.Default.Apps, null, tint = Color.White, modifier = Modifier.size(32.dp)) }
-                                            if (badgeCount > 0) {
+                                            if (isPhoneApp && missedCallCount > 0) {
                                                 Box(
                                                     Modifier.defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
                                                         .background(Color(0xFFD32F2F), CircleShape)
@@ -553,7 +525,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     Text(
-                                                        if (badgeCount > 9) "9+" else badgeCount.toString(),
+                                                        if (missedCallCount > 9) "9+" else missedCallCount.toString(),
                                                         color = Color.White,
                                                         fontSize = 11.sp,
                                                         fontWeight = FontWeight.Bold
@@ -572,6 +544,299 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             }
         }
     }
+
+Part 9 of 11 (Press Enter twice below Part 8)
+
+kotlin
+    pinDialogApp?.let { target ->
+        val isPinned = target.packageName in homeSlots
+        AlertDialog(
+            onDismissRequest = { pinDialogApp = null },
+            title = { Text(target.translatedName, fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            val updated = homeSlots.toMutableList()
+                            if (isPinned) {
+                                for (i in updated.indices) if (updated[i] == target.packageName) updated[i] = ""
+                            } else {
+                                val emptyIdx = updated.indexOfFirst { it.isEmpty() }
+                                if (emptyIdx != -1) updated[emptyIdx] = target.packageName
+                                else updated.addAll(listOf(target.packageName) + List(15) { "" })
+                            }
+                            homeSlots = updated; saveHomeSlots(context, updated); pinDialogApp = null
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(if (isPinned) Icons.Default.RemoveCircleOutline else Icons.Default.AddToHomeScreen, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(if (isPinned) "Remove from Home Screen" else "Add to Home Screen")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val pkg = target.packageName
+                            pinDialogApp = null
+                            openAppInfoSettings(context, pkg)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Info, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("App Info & Settings")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val pkg = target.packageName
+                            val label = target.originalName
+                            pinDialogApp = null
+                            shareAppPackage(context, label, pkg)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Share, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Share App")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            val pkg = target.packageName
+                            pinDialogApp = null
+                            uninstallAppPackage(context, pkg)
+                        },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFD32F2F)),
+                        border = BorderStroke(1.dp, Color(0xFFD32F2F)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Default.Delete, null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Uninstall App")
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = { TextButton(onClick = { pinDialogApp = null }) { Text("Cancel") } }
+        )
+    }
+Use code with caution.
+
+Part 10 of 11 (Press Enter twice below Part 9)
+
+kotlin
+    if (showSetupDialog) {
+        var dialectFilter by remember { mutableStateOf("") }
+        val filteredDialects = remember(dialectFilter, dialects) {
+            if (dialectFilter.isBlank()) dialects
+            else dialects.filter { it.meta.display_name.contains(dialectFilter, true) || it.meta.english_name.contains(dialectFilter, true) }
+        }
+        AlertDialog(
+            onDismissRequest = { showSetupDialog = false },
+            title = { Text(activePack?.onboarding_wizard?.get("welcome_title") ?: "Kenyan Dialect Launcher (${dialects.size})") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = dialectFilter, onValueChange = { dialectFilter = it }, singleLine = true,
+                        placeholder = { Text("Search ${dialects.size} tribes / dialects...") },
+                        leadingIcon = { Icon(Icons.Default.Search, null) },
+                        trailingIcon = { if (dialectFilter.isNotEmpty()) IconButton(onClick = { dialectFilter = "" }) { Icon(Icons.Default.Clear, null) } },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.heightIn(max = 200.dp).verticalScroll(rememberScrollState())) {
+                        filteredDialects.forEach { d ->
+                            val selected = d.meta.dialect_id == activePack?.meta?.dialect_id
+                            OutlinedButton(
+                                onClick = {
+                                    selectedDialectId = d.meta.dialect_id
+                                    prefs.edit().putString("instant_dialect_id", d.meta.dialect_id).apply()
+                                    scope.launch { DialectRepository.saveSelectedDialectId(context, d.meta.dialect_id) }
+                                    showSetupDialog = false
+                                },
+                                colors = if (selected) ButtonDefaults.outlinedButtonColors(containerColor = Color(0xFFE8F5E9)) else ButtonDefaults.outlinedButtonColors(),
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("${d.meta.display_name} (${d.meta.english_name})") }
+                        }
+                    }
+                    HorizontalDivider()
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            onClick = { showSetupDialog = false; photoPicker.launch("image/*") },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Gallery Wallpaper", fontSize = 12.sp) }
+                        OutlinedButton(
+                            onClick = {
+                                if (customWallpaper != null) {
+                                    File(context.filesDir, "custom_wallpaper.jpg").delete()
+                                    customWallpaper = null; themeIndex = 0
+                                } else themeIndex = (themeIndex + 1) % (launcherThemes.size + 1)
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("Switch Theme", fontSize = 12.sp) }
+                    }
+                    Button(onClick = { runCatching { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) } }, modifier = Modifier.fillMaxWidth()) { Text("Set Default Launcher") }
+                    OutlinedButton(onClick = { (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showInputMethodPicker() }, modifier = Modifier.fillMaxWidth()) { Text("Enable Dialect Keyboard") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { showSetupDialog = false }) { Text("OK") } }
+        )
+    }
+
+    if (trialExpired) {
+        SubscriptionPaywallDialog(activePack = activePack)
+    }
+}
+Use code with caution.
+
+Part 11 of 11 (Press Enter twice below Part 10, then click Commit changes)
+
+kotlin
+fun countUnreadMissedCalls(context: Context): Int {
+    if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALL_LOG) != PackageManager.PERMISSION_GRANTED) return 0
+    return runCatching {
+        context.contentResolver.query(
+            CallLog.Calls.CONTENT_URI,
+            arrayOf(CallLog.Calls._ID),
+            "${CallLog.Calls.TYPE} = ? AND ${CallLog.Calls.NEW} = 1",
+            arrayOf(CallLog.Calls.MISSED_TYPE.toString()),
+            null
+        )?.use { it.count } ?: 0
+    }.getOrDefault(0)
+}
+
+@SuppressLint("WrongConstant", "PrivateApi")
+fun expandNotificationShade(context: Context) {
+    runCatching {
+        val service = context.getSystemService("statusbar")
+        val statusBarManager = Class.forName("android.app.StatusBarManager")
+        statusBarManager.getMethod("expandNotificationsPanel").invoke(service)
+    }
+}
+
+fun uninstallAppPackage(context: Context, packageName: String) {
+    val intent = Intent(Intent.ACTION_DELETE, Uri.parse("package:$packageName")).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(intent) }
+}
+
+fun openAppInfoSettings(context: Context, packageName: String) {
+    val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")).apply {
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    runCatching { context.startActivity(intent) }
+}
+
+fun shareAppPackage(context: Context, appName: String, packageName: String) {
+    val playUrl = "https://" + "play." + "google.com" + "/store/apps/details?id=$packageName"
+    val sendIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_SUBJECT, appName)
+        putExtra(Intent.EXTRA_TEXT, "$appName: $playUrl")
+    }
+    runCatching {
+        context.startActivity(Intent.createChooser(sendIntent, "Share $appName").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+fun openGoogleSearch(context: Context, voice: Boolean = false) {
+    val action = if (voice) "android.speech.action.WEB_SEARCH" else Intent.ACTION_WEB_SEARCH
+    val googleApp = Intent(action).setPackage("com.google.android.googlequicksearchbox")
+    if (runCatching { context.startActivity(googleApp) }.isFailure) {
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://" + "www." + "google.com"))) }
+    }
+}
+
+fun openLauncherApp(context: Context, app: InstalledAppInfo, onOpenDialer: () -> Unit) {
+    if (app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true)) {
+        val prefs = context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE)
+        val activeDialect = prefs.getString("instant_dialect_id", "dholuo") ?: "dholuo"
+        val intent = Intent(context, PhoneActivity::class.java).apply {
+            putExtra("dialect_id", activeDialect)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    } else {
+        context.packageManager.getLaunchIntentForPackage(app.packageName)?.let { context.startActivity(it) }
+    }
+}
+
+fun loadSavedSlotsOnly(context: Context): List<String> {
+    val saved = context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE).getString("home_slots_v2", null)
+    if (saved != null) {
+        val list = saved.split("|").toMutableList()
+        while (list.size < 32) list.add("")
+        return list
+    }
+    return List(32) { "" }
+}
+
+fun buildDefaultSlots(allApps: List<InstalledAppInfo>): List<String> {
+    val priority = listOf("phone", "dialer", "messages", "messaging", "sim toolkit", "camera")
+    val defaults = priority.mapNotNull { key -> allApps.find { it.originalName.equals(key, true) }?.packageName }.distinct().take(4)
+    val slots = MutableList(32) { "" }
+    defaults.forEachIndexed { idx, pkg -> slots[12 + idx] = pkg }
+    return slots
+}
+
+fun saveHomeSlots(context: Context, slots: List<String>) {
+    context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE).edit().putString("home_slots_v2", slots.joinToString("|")).apply()
+}
+
+fun saveWallpaperFromUri(context: Context, uri: Uri): ImageBitmap? = runCatching {
+    val file = File(context.filesDir, "custom_wallpaper.jpg")
+    context.contentResolver.openInputStream(uri)?.use { input -> file.outputStream().use { output -> input.copyTo(output) } }
+    BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap()
+}.getOrNull()
+
+fun loadSavedWallpaper(context: Context): ImageBitmap? = runCatching {
+    val file = File(context.filesDir, "custom_wallpaper.jpg")
+    if (file.exists()) BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() else null
+}.getOrNull()
+Use code with caution.
+Once you commit MainActivity.kt (Parts 1 through 11), BillingManager.kt, and PaywallDialog.kt, check Actions and let me know when the build turns green (✓) so we can generate your signed .aab release bundle for Google Play Console!
+Try without personalization
+
+There is spillage between part 7 and 8
+
+Here is that spilled block cleanly wrapped into Part 7B of 11—paste it right after Part 7 (and before Part 8) inside MainActivity.kt, then continue with Parts 8 through 11.
+
+Part 7B of 11 (Paste right below Part 7, before Part 8)
+
+kotlin
+                                }
+                                if (editFrontPage && totalHPages < 5) {
+                                    Spacer(Modifier.width(8.dp))
+                                    Surface(
+                                        onClick = {
+                                            val updated = homeSlots + List(16) { "" }
+                                            homeSlots = updated
+                                            saveHomeSlots(context, updated)
+                                            scope.launch { horizontalPager.animateScrollToPage(totalHPages) }
+                                        },
+                                        shape = CircleShape,
+                                        color = activeTheme.accent,
+                                        modifier = Modifier.size(20.dp)
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Default.Add, "Add Page", tint = Color.Black, modifier = Modifier.size(14.dp))
+                                        }
+                                    }
+                                }
+                            }
+                            Column(
+                                Modifier.fillMaxWidth().clickable {
+                                    editFrontPage = false
+                                    scope.launch { verticalPager.animateScrollToPage(1) }
+                                }.padding(vertical = 6.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Icon(Icons.Default.KeyboardArrowUp, null, tint = Color.White.copy(alpha = 0.85f))
+                                Text(allAppsLabel, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+                            }
+                        }
+                    } else {
+Use code with caution.
+Once you paste Part 7B right after Part 7 (followed by Parts 8 through 11) and click Commit changes..., check Actions and let me know when the build turns green (✓)!
+Try without personalization
     pinDialogApp?.let { target ->
         val isPinned = target.packageName in homeSlots
         AlertDialog(
@@ -716,19 +981,6 @@ fun countUnreadMissedCalls(context: Context): Int {
     }.getOrDefault(0)
 }
 
-fun countUnreadSms(context: Context): Int {
-    if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) != PackageManager.PERMISSION_GRANTED) return 0
-    return runCatching {
-        context.contentResolver.query(
-            Telephony.Sms.Inbox.CONTENT_URI,
-            arrayOf(Telephony.Sms._ID),
-            "${Telephony.Sms.READ} = 0",
-            null,
-            null
-        )?.use { it.count } ?: 0
-    }.getOrDefault(0)
-}
-
 @SuppressLint("WrongConstant", "PrivateApi")
 fun expandNotificationShade(context: Context) {
     runCatching {
@@ -773,8 +1025,17 @@ fun openGoogleSearch(context: Context, voice: Boolean = false) {
 }
 
 fun openLauncherApp(context: Context, app: InstalledAppInfo, onOpenDialer: () -> Unit) {
-    if (app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true)) onOpenDialer()
-    else context.packageManager.getLaunchIntentForPackage(app.packageName)?.let { context.startActivity(it) }
+    if (app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true)) {
+        val prefs = context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE)
+        val activeDialect = prefs.getString("instant_dialect_id", "dholuo") ?: "dholuo"
+        val intent = Intent(context, PhoneActivity::class.java).apply {
+            putExtra("dialect_id", activeDialect)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(intent)
+    } else {
+        context.packageManager.getLaunchIntentForPackage(app.packageName)?.let { context.startActivity(it) }
+    }
 }
 
 fun loadSavedSlotsOnly(context: Context): List<String> {
