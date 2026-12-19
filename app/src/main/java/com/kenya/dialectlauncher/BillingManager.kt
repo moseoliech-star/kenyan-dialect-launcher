@@ -3,6 +3,7 @@ package com.kenya.dialectlauncher
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.widget.Toast
 import com.android.billingclient.api.*
@@ -18,6 +19,10 @@ object BillingManager {
 
     private var billingClient: BillingClient? = null
     private var cachedProductDetails: ProductDetails? = null
+
+    fun isDebugBuild(context: Context): Boolean {
+        return (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    }
 
     fun init(context: Context) {
         val appContext = context.applicationContext
@@ -37,7 +42,7 @@ object BillingManager {
 
         client.startConnection(object : BillingClientStateListener {
             override fun onBillingSetupFinished(result: BillingResult) {
-                if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                if (result.responseCode == BillingResult.BillingResponseCode.OK) {
                     querySubscriptionProduct()
                     refreshPurchases()
                 }
@@ -70,7 +75,7 @@ object BillingManager {
             .setProductType(BillingClient.ProductType.SUBS)
             .build()
         client.queryPurchasesAsync(params) { result, purchases ->
-            if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+            if (result.responseCode == BillingResult.BillingResponseCode.OK) {
                 handlePurchases(purchases)
             }
         }
@@ -128,6 +133,7 @@ object BillingManager {
     }
 
     fun remainingTrialMillis(context: Context): Long {
+        if (isDebugBuild(context)) return TRIAL_DURATION_MS
         val prefs = context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE)
         val savedStart = prefs.getLong("trial_start_ms", 0L)
         val pkgInstall = runCatching {
@@ -147,6 +153,7 @@ object BillingManager {
     }
 
     fun isTrialExpired(context: Context): Boolean {
+        if (isDebugBuild(context)) return false
         return !_isSubscribed.value && remainingTrialMillis(context) <= 0L
     }
 }
