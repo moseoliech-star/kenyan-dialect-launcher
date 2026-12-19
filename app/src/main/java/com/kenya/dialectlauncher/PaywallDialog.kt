@@ -1,159 +1,118 @@
 package com.kenya.dialectlauncher
 
 import android.app.Activity
-import android.content.Context
 import android.content.Intent
-import android.content.pm.ApplicationInfo
-import android.net.Uri
-import android.widget.Toast
-import com.android.billingclient.api.*
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import android.provider.Settings
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-object BillingManager {
-    const val SUBSCRIPTION_PRODUCT_ID = "yearly_dialect_access"
-    private const val TRIAL_DURATION_MS = 24L * 60L * 60L * 1000L
+@Composable
+fun SubscriptionPaywallDialog(
+    activePack: DialectPack?,
+    onDismissIfAllowed: (() -> Unit)? = null
+) {
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val prompt = activePack?.subscription_prompt.orEmpty()
+    val title = prompt["title"] ?: "Yearly Access"
+    val priceLabel = prompt["price_label"] ?: "KSh 200 / Year"
+    val ctaLabel = prompt["cta_button"] ?: "Pay KSh 200"
+    val tribeName = activePack?.meta?.display_name ?: "Kenyan Dialect Launcher"
 
-    private val _isSubscribed = MutableStateFlow(false)
-    val isSubscribed: StateFlow<Boolean> = _isSubscribed
-
-    private var billingClient: BillingClient? = null
-    private var cachedProductDetails: ProductDetails? = null
-
-    fun isDebugBuild(context: Context): Boolean {
-        return (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-    }
-
-    fun init(context: Context) {
-        val appContext = context.applicationContext
-        if (billingClient != null) {
-            refreshPurchases()
-            return
-        }
-        val client = BillingClient.newBuilder(appContext)
-            .setListener { billingResult, purchases ->
-                if (billingResult.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
-                    handlePurchases(purchases)
+    AlertDialog(
+        onDismissRequest = { onDismissIfAllowed?.invoke() },
+        icon = {
+            Icon(
+                Icons.Default.Lock,
+                contentDescription = null,
+                tint = Color(0xFF1B5E20),
+                modifier = Modifier.size(36.dp)
+            )
+        },
+        title = {
+            Text(
+                text = title,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        text = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Your 24-hour free trial has ended. Subscribe via Google Play to unlock all 62 Kenyan dialects, keyboard & smart dialer for 1 full year.",
+                    fontSize = 13.sp,
+                    textAlign = TextAlign.Center,
+                    color = Color(0xFF37474F)
+                )
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color(0xFFE8F5E9),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(12.dp)
+                    ) {
+                        Text(tribeName, fontSize = 12.sp, color = Color(0xFF2E7D32), fontWeight = FontWeight.SemiBold)
+                        Text(priceLabel, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF1B5E20))
+                    }
+                }
+                Button(
+                    onClick = {
+                        if (activity != null) BillingManager.launchYearlySubscription(activity)
+                        else BillingManager.openPlayStoreListing(context)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1B5E20)),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().height(48.dp)
+                ) {
+                    Icon(Icons.Default.Verified, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(ctaLabel, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                }
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    },
+                    border = BorderStroke(1.dp, Color(0xFF546E7A)),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth().height(44.dp)
+                ) {
+                    Icon(Icons.Default.Home, null, tint = Color(0xFF37474F), modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Switch to Normal Launcher", fontSize = 13.sp, color = Color(0xFF37474F), fontWeight = FontWeight.SemiBold)
+                }
+                TextButton(
+                    onClick = { BillingManager.refreshPurchases() },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text("Already Paid? Restore Purchase", fontSize = 12.sp, color = Color(0xFF1B5E20))
                 }
             }
-            .enablePendingPurchases()
-            .build()
-        billingClient = client
-
-        client.startConnection(object : BillingClientStateListener {
-            override fun onBillingSetupFinished(result: BillingResult) {
-                if (result.responseCode == BillingResult.BillingResponseCode.OK) {
-                    querySubscriptionProduct()
-                    refreshPurchases()
-                }
-            }
-            override fun onBillingServiceDisconnected() {}
-        })
-    }
-
-    private fun querySubscriptionProduct() {
-        val client = billingClient ?: return
-        val productList = listOf(
-            QueryProductDetailsParams.Product.newBuilder()
-                .setProductId(SUBSCRIPTION_PRODUCT_ID)
-                .setProductType(BillingClient.ProductType.SUBS)
-                .build()
-        )
-        val params = QueryProductDetailsParams.newBuilder()
-            .setProductList(productList)
-            .build()
-        client.queryProductDetailsAsync(params) { result, detailsList ->
-            if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                cachedProductDetails = detailsList.firstOrNull()
-            }
-        }
-    }
-
-    fun refreshPurchases() {
-        val client = billingClient ?: return
-        val params = QueryPurchasesParams.newBuilder()
-            .setProductType(BillingClient.ProductType.SUBS)
-            .build()
-        client.queryPurchasesAsync(params) { result, purchases ->
-            if (result.responseCode == BillingResult.BillingResponseCode.OK) {
-                handlePurchases(purchases)
-            }
-        }
-    }
-
-    private fun handlePurchases(purchases: List<Purchase>) {
-        val active = purchases.any {
-            it.products.contains(SUBSCRIPTION_PRODUCT_ID) &&
-                it.purchaseState == Purchase.PurchaseState.PURCHASED
-        }
-        _isSubscribed.value = active
-
-        val client = billingClient ?: return
-        purchases.filter {
-            it.purchaseState == Purchase.PurchaseState.PURCHASED && !it.isAcknowledged
-        }.forEach { purchase ->
-            val ackParams = AcknowledgePurchaseParams.newBuilder()
-                .setPurchaseToken(purchase.purchaseToken)
-                .build()
-            client.acknowledgePurchase(ackParams) {}
-        }
-    }
-
-    fun launchYearlySubscription(activity: Activity) {
-        val client = billingClient
-        val details = cachedProductDetails
-        val offerToken = details?.subscriptionOfferDetails?.firstOrNull()?.offerToken
-
-        if (client != null && details != null && offerToken != null) {
-            val productParams = BillingFlowParams.ProductDetailsParams.newBuilder()
-                .setProductDetails(details)
-                .setOfferToken(offerToken)
-                .build()
-            val flowParams = BillingFlowParams.newBuilder()
-                .setProductDetailsParamsList(listOf(productParams))
-                .build()
-            client.launchBillingFlow(activity, flowParams)
-        } else {
-            Toast.makeText(
-                activity,
-                "Opening Google Play Store to activate KSh 200/year subscription...",
-                Toast.LENGTH_LONG
-            ).show()
-            openPlayStoreListing(activity)
-        }
-    }
-
-    fun openPlayStoreListing(context: Context) {
-        val pkg = context.packageName
-        val marketIntent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg"))
-        if (runCatching { context.startActivity(marketIntent) }.isFailure) {
-            val webUrl = "https://" + "play." + "google.com" + "/store/apps/details?id=$pkg"
-            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(webUrl))) }
-        }
-    }
-
-    fun remainingTrialMillis(context: Context): Long {
-        if (isDebugBuild(context)) return TRIAL_DURATION_MS
-        val prefs = context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE)
-        val savedStart = prefs.getLong("trial_start_ms", 0L)
-        val pkgInstall = runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
-        }.getOrDefault(System.currentTimeMillis())
-
-        val effectiveStart = when {
-            savedStart == 0L -> {
-                prefs.edit().putLong("trial_start_ms", pkgInstall).apply()
-                pkgInstall
-            }
-            pkgInstall < savedStart -> pkgInstall
-            else -> savedStart
-        }
-        val elapsed = (System.currentTimeMillis() - effectiveStart).coerceAtLeast(0L)
-        return (TRIAL_DURATION_MS - elapsed).coerceAtLeast(0L)
-    }
-
-    fun isTrialExpired(context: Context): Boolean {
-        if (isDebugBuild(context)) return false
-        return !_isSubscribed.value && remainingTrialMillis(context) <= 0L
-    }
+        },
+        confirmButton = {}
+    )
 }
