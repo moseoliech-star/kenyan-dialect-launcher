@@ -6,7 +6,16 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.widget.Toast
-import com.android.billingclient.api.*
+import com.android.billingclient.api.AcknowledgePurchaseParams
+import com.android.billingclient.api.BillingClient
+import com.android.billingclient.api.BillingClient.BillingResponseCode
+import com.android.billingclient.api.BillingClientStateListener
+import com.android.billingclient.api.BillingFlowParams
+import com.android.billingclient.api.BillingResult
+import com.android.billingclient.api.ProductDetails
+import com.android.billingclient.api.Purchase
+import com.android.billingclient.api.QueryProductDetailsParams
+import com.android.billingclient.api.QueryPurchasesParams
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -32,7 +41,7 @@ object BillingManager {
         }
         val client = BillingClient.newBuilder(appContext)
             .setListener { billingResult, purchases ->
-                if (billingResult.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
+                if (billingResult.responseCode == BillingResponseCode.OK && purchases != null) {
                     handlePurchases(purchases)
                 }
             }
@@ -42,7 +51,7 @@ object BillingManager {
 
         client.startConnection(object : BillingClientStateListener {
             override fun onBillingSetupFinished(result: BillingResult) {
-                if (result.responseCode == BillingResult.BillingResponseCode.OK) {
+                if (result.responseCode == BillingResponseCode.OK) {
                     querySubscriptionProduct()
                     refreshPurchases()
                 }
@@ -63,7 +72,7 @@ object BillingManager {
             .setProductList(productList)
             .build()
         client.queryProductDetailsAsync(params) { result, detailsList ->
-            if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+            if (result.responseCode == BillingResponseCode.OK) {
                 cachedProductDetails = detailsList.firstOrNull()
             }
         }
@@ -75,7 +84,7 @@ object BillingManager {
             .setProductType(BillingClient.ProductType.SUBS)
             .build()
         client.queryPurchasesAsync(params) { result, purchases ->
-            if (result.responseCode == BillingResult.BillingResponseCode.OK) {
+            if (result.responseCode == BillingResponseCode.OK) {
                 handlePurchases(purchases)
             }
         }
