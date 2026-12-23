@@ -1,13 +1,59 @@
-      - name: Upload APK for Phone Testing
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-debug
-          path: app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 3
+name: Build Android APK & Signed AAB
 
-      - name: Upload Signed AAB for Google Play Console
-        uses: actions/upload-artifact@v4
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
-          name: app-release-aab
-          path: app/build/outputs/bundle/release/app-release.aab
-          retention-days: 7
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK & Release AAB
+        run: |
+          gradle assembleDebug
+          gradle bundleRelease
+
+      - name: Sign Release AAB
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > release.jks
+          jarsigner -verbose -sigalg SHA256withRSA -digestalg SHA-256 \
+            -keystore release.jks \
+            -storepass "$KEYSTORE_PASSWORD" \
+            -keypass "$KEY_PASSWORD" \
+            app/build/outputs/bundle/release/app-release.aab \
+            "$KEY_ALIAS"
+
+      - name: Publish Signed AAB & APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete v1.0.0-latest --yes || true
+          gh release create v1.0.0-latest \
+            app/build/outputs/bundle/release/app-release.aab \
+            app/build/outputs/apk/debug/app-debug.apk \
+            --title "Kenyan Dialect Launcher v1.0.0" \
+            --notes "Signed Play Store AAB & Debug APK"
