@@ -16,6 +16,7 @@ jobs:
       - name: Install Pillow & Render Store Graphics
         run: |
           python3 -m pip install --upgrade pip pillow
+          mkdir -p store_assets
           python3 - << 'EOF'
           from PIL import Image, ImageDraw, ImageFont
 
@@ -60,19 +61,17 @@ jobs:
           bd.text((375, 215), "Home Screen • Smart Dialer • Keyboard", fill="#FFD54F", font=f_sub)
           bd.text((375, 270), "62 Kenyan Languages & Sub-Tribes", fill="#E8F5E9", font=f_tag)
           bd.text((375, 315), "Dholuo • Gikuyu • Kiswahili • Kalenjin • Luhya+", fill="#A5D6A7", font=f_tag)
-          banner.save("play_store_feature_1024x500.png")
+          banner.save("store_assets/play_store_feature_1024x500.png")
           EOF
 
-      - name: Attach PNG Graphics to GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Save PNGs into store_assets Folder
         run: |
-          if gh release view v1.0.0-latest >/dev/null 2>&1; then
-            gh release upload v1.0.0-latest play_store_icon_512x512.png play_store_feature_1024x500.png --clobber
-          else
-            gh release create v1.0.0-latest play_store_icon_512x512.png play_store_feature_1024x500.png --title "Kenyan Dialect Launcher v1.0.0" --notes "Play Store Graphics"
-          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add store_assets/
+          git commit -m "Add Play Store 512x512 icon and 1024x500 feature banner" || true
+          git push
 
           icon = Image.new("RGBA", (512, 512), "#0B3D1A")
           draw_shield(ImageDraw.Draw(icon), 256, 256, 1.35)
-          icon.save("play_store_icon_512x512.png")
+          icon.save("store_assets/play_store_icon_512x512.png")
