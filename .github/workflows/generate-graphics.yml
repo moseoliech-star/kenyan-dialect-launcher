@@ -10,6 +10,9 @@ jobs:
   graphics:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Install Pillow & Render Store Graphics
         run: |
           pip install pillow
@@ -18,25 +21,25 @@ jobs:
 
           def draw_shield(draw, cx, cy, scale):
               s = scale
-              draw.line([(cx - 110*s, cy + 135*s), (cx + 110*s, cy - 135*s)], fill="#F5F5F5", width=max(2, int(12*s)))
-              draw.line([(cx + 110*s, cy + 135*s), (cx - 110*s, cy - 135*s)], fill="#F5F5F5", width=max(2, int(12*s)))
-              draw.polygon([(cx + 110*s, cy - 135*s), (cx + 80*s, cy - 122*s), (cx + 98*s, cy - 102*s)], fill="#E0E0E0")
-              draw.polygon([(cx - 110*s, cy - 135*s), (cx - 80*s, cy - 122*s), (cx - 98*s, cy - 102*s)], fill="#E0E0E0")
+              draw.line([(int(cx - 110*s), int(cy + 135*s)), (int(cx + 110*s), int(cy - 135*s))], fill="#F5F5F5", width=max(2, int(12*s)))
+              draw.line([(int(cx + 110*s), int(cy + 135*s)), (int(cx - 110*s), int(cy - 135*s))], fill="#F5F5F5", width=max(2, int(12*s)))
+              draw.polygon([(int(cx + 110*s), int(cy - 135*s)), (int(cx + 80*s), int(cy - 122*s)), (int(cx + 98*s), int(cy - 102*s))], fill="#E0E0E0")
+              draw.polygon([(int(cx - 110*s), int(cy - 135*s)), (int(cx - 80*s), int(cy - 122*s)), (int(cx - 98*s), int(cy - 102*s))], fill="#E0E0E0")
               pts = []
               for i in range(41):
                   t = i / 40.0
                   y = cy - 128*s + t * 256*s
                   w = 66*s * (1.0 - (2*t - 1.0)**2)**0.55
-                  pts.append((cx + w, y))
+                  pts.append((int(cx + w), int(y)))
               for i in range(40, -1, -1):
                   t = i / 40.0
                   y = cy - 128*s + t * 256*s
                   w = 66*s * (1.0 - (2*t - 1.0)**2)**0.55
-                  pts.append((cx - w, y))
+                  pts.append((int(cx - w), int(y)))
               draw.polygon(pts, fill="#111111", outline="#FFFFFF")
-              draw.pieslice([cx - 56*s, cy - 75*s, cx - 18*s, cy + 75*s], 90, 270, fill="#BB0000")
-              draw.pieslice([cx + 18*s, cy - 75*s, cx + 56*s, cy + 75*s], 270, 90, fill="#BB0000")
-              draw.polygon([(cx, cy - 118*s), (cx + 10*s, cy), (cx, cy + 118*s), (cx - 10*s, cy)], fill="#FFFFFF")
+              draw.pieslice([int(cx - 56*s), int(cy - 75*s), int(cx - 18*s), int(cy + 75*s)], 90, 270, fill="#BB0000")
+              draw.pieslice([int(cx + 18*s), int(cy - 75*s), int(cx + 56*s), int(cy + 75*s)], 270, 90, fill="#BB0000")
+              draw.polygon([(int(cx), int(cy - 118*s)), (int(cx + 10*s), int(cy)), (int(cx), int(cy + 118*s)), (int(cx - 10*s), int(cy))], fill="#FFFFFF")
 
                     banner = Image.new("RGB", (1024, 500), "#0B3D1A")
           bd = ImageDraw.Draw(banner)
