@@ -10,9 +10,6 @@ jobs:
   graphics:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
       - name: Install Pillow & Render Store Graphics
         run: |
           python3 -m pip install --upgrade pip pillow
@@ -64,13 +61,53 @@ jobs:
           banner.save("store_assets/play_store_feature_1024x500.png")
           EOF
 
-      - name: Save PNGs into store_assets Folder
+      - name: Upload PNGs to store_assets Folder
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@https://github.com"
-          git add store_assets/
-          git commit -m "Add Play Store 512x512 icon and 1024x500 feature banner" || true
-          git push
+          python3 - << 'EOF'
+          import base64, json, os, urllib.request
+
+          base_api = os.environ["GITHUB_API_URL"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GH_TOKEN"]
+
+          for fname in ["play_store_icon_512x512.png", "play_store_feature_1024x500.png"]:
+              path = f"store_assets/{fname}"
+              with open(path, "rb") as f:
+                  content_b64 = base64.b64encode(f.read()).decode("utf-8")
+
+              api_url = f"{base_api}/repos/{repo}/contents/{path}"
+              headers = {
+                  "Authorization": f"Bearer {token}",
+                  "Accept": "application/vnd.github+json",
+                  "User-Agent": "github-actions"
+              }
+
+              sha = None
+              try:
+                  req = urllib.request.Request(api_url, headers=headers)
+                  with urllib.request.urlopen(req) as resp:
+                      sha = json.loads(resp.read().decode())["sha"]
+              except Exception:
+                  pass
+
+              payload = {
+                  "message": f"Add {fname}",
+                  "content": content_b64
+              }
+              if sha:
+                  payload["sha"] = sha
+
+              req = urllib.request.Request(
+                  api_url,
+                  data=json.dumps(payload).encode("utf-8"),
+                  headers=headers,
+                  method="PUT"
+              )
+              with urllib.request.urlopen(req) as resp:
+                  print("Uploaded:", path, resp.status)
+          EOF
 
           icon = Image.new("RGBA", (512, 512), "#0B3D1A")
           draw_shield(ImageDraw.Draw(icon), 256, 256, 1.35)
