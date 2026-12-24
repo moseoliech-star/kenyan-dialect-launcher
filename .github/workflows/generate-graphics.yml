@@ -15,7 +15,7 @@ jobs:
 
       - name: Install Pillow & Render Store Graphics
         run: |
-          pip install pillow
+          python3 -m pip install --upgrade pip pillow
           python3 - << 'EOF'
           from PIL import Image, ImageDraw, ImageFont
 
@@ -67,10 +67,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload v1.0.0-latest \
-            play_store_icon_512x512.png \
-            play_store_feature_1024x500.png \
-            --clobber
+          if gh release view v1.0.0-latest >/dev/null 2>&1; then
+            gh release upload v1.0.0-latest play_store_icon_512x512.png play_store_feature_1024x500.png --clobber
+          else
+            gh release create v1.0.0-latest play_store_icon_512x512.png play_store_feature_1024x500.png --title "Kenyan Dialect Launcher v1.0.0" --notes "Play Store Graphics"
+          fi
 
           icon = Image.new("RGBA", (512, 512), "#0B3D1A")
           draw_shield(ImageDraw.Draw(icon), 256, 256, 1.35)
