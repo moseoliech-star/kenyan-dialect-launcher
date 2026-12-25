@@ -10,36 +10,33 @@ jobs:
   graphics:
     runs-on: ubuntu-latest
     steps:
-      - name: Install Pillow & Render Store Graphics
+      - name: Render Icon PNG
         run: |
-          python3 -m pip install --upgrade pip pillow
+          python3 -m pip install pillow
           mkdir -p store_assets
-          python3 - << 'EOF'
+          python3 -c '
+          from PIL import Image, ImageDraw
+          icon = Image.new("RGBA", (512, 512), "#0B3D1A")
+          d = ImageDraw.Draw(icon)
+          cx, cy, s = 256, 256, 1.35
+          d.line([(int(cx-110*s), int(cy+135*s)), (int(cx+110*s), int(cy-135*s))], fill="#F5F5F5", width=16)
+          d.line([(int(cx+110*s), int(cy+135*s)), (int(cx-110*s), int(cy-135*s))], fill="#F5F5F5", width=16)
+          d.polygon([(int(cx+110*s), int(cy-135*s)), (int(cx+80*s), int(cy-122*s)), (int(cx+98*s), int(cy-102*s))], fill="#E0E0E0")
+          d.polygon([(int(cx-110*s), int(cy-135*s)), (int(cx-80*s), int(cy-122*s)), (int(cx-98*s), int(cy-102*s))], fill="#E0E0E0")
+          pts = [(int(cx + 66*s*(1-(2*(i/40)-1)**2)**0.55), int(cy-128*s+(i/40)*256*s)) for i in range(41)] + [(int(cx - 66*s*(1-(2*(i/40)-1)**2)**0.55), int(cy-128*s+(i/40)*256*s)) for i in range(40, -1, -1)]
+          d.polygon(pts, fill="#111111", outline="#FFFFFF")
+          d.pieslice([int(cx-56*s), int(cy-75*s), int(cx-18*s), int(cy+75*s)], 90, 270, fill="#BB0000")
+          d.pieslice([int(cx+18*s), int(cy-75*s), int(cx+56*s), int(cy+75*s)], 270, 90, fill="#BB0000")
+          d.polygon([(cx, int(cy-118*s)), (int(cx+10*s), cy), (cx, int(cy+118*s)), (int(cx-10*s), cy)], fill="#FFFFFF")
+          icon.save("store_assets/play_store_icon_512x512.png")
+          '
+      - name: Render Feature Graphic & Attach to Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -c '
           from PIL import Image, ImageDraw, ImageFont
-
-          def draw_shield(draw, cx, cy, scale):
-              s = scale
-              draw.line([(int(cx - 110*s), int(cy + 135*s)), (int(cx + 110*s), int(cy - 135*s))], fill="#F5F5F5", width=max(2, int(12*s)))
-              draw.line([(int(cx + 110*s), int(cy + 135*s)), (int(cx - 110*s), int(cy - 135*s))], fill="#F5F5F5", width=max(2, int(12*s)))
-              draw.polygon([(int(cx + 110*s), int(cy - 135*s)), (int(cx + 80*s), int(cy - 122*s)), (int(cx + 98*s), int(cy - 102*s))], fill="#E0E0E0")
-              draw.polygon([(int(cx - 110*s), int(cy - 135*s)), (int(cx - 80*s), int(cy - 122*s)), (int(cx - 98*s), int(cy - 102*s))], fill="#E0E0E0")
-              pts = []
-              for i in range(41):
-                  t = i / 40.0
-                  y = cy - 128*s + t * 256*s
-                  w = 66*s * (1.0 - (2*t - 1.0)**2)**0.55
-                  pts.append((int(cx + w), int(y)))
-              for i in range(40, -1, -1):
-                  t = i / 40.0
-                  y = cy - 128*s + t * 256*s
-                  w = 66*s * (1.0 - (2*t - 1.0)**2)**0.55
-                  pts.append((int(cx - w), int(y)))
-              draw.polygon(pts, fill="#111111", outline="#FFFFFF")
-              draw.pieslice([int(cx - 56*s), int(cy - 75*s), int(cx - 18*s), int(cy + 75*s)], 90, 270, fill="#BB0000")
-              draw.pieslice([int(cx + 18*s), int(cy - 75*s), int(cx + 56*s), int(cy + 75*s)], 270, 90, fill="#BB0000")
-              draw.polygon([(int(cx), int(cy - 118*s)), (int(cx + 10*s), int(cy)), (int(cx), int(cy + 118*s)), (int(cx - 10*s), int(cy))], fill="#FFFFFF")
-
-                    banner = Image.new("RGB", (1024, 500), "#0B3D1A")
+          banner = Image.new("RGB", (1024, 500), "#0B3D1A")
           bd = ImageDraw.Draw(banner)
           bd.rectangle([0, 0, 1024, 18], fill="#111111")
           bd.rectangle([0, 18, 1024, 24], fill="#FFFFFF")
@@ -47,30 +44,25 @@ jobs:
           bd.rectangle([0, 458, 1024, 476], fill="#BB0000")
           bd.rectangle([0, 476, 1024, 482], fill="#FFFFFF")
           bd.rectangle([0, 482, 1024, 500], fill="#111111")
-          draw_shield(bd, 210, 250, 1.15)
-          try:
-              f_title = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 46)
-              f_sub = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 25)
-              f_tag = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 22)
-          except Exception:
-              f_title = f_sub = f_tag = ImageFont.load_default()
-          bd.text((375, 145), "Kenyan Dialect Launcher", fill="#FFFFFF", font=f_title)
-          bd.text((375, 215), "Home Screen • Smart Dialer • Keyboard", fill="#FFD54F", font=f_sub)
-          bd.text((375, 270), "62 Kenyan Languages & Sub-Tribes", fill="#E8F5E9", font=f_tag)
-          bd.text((375, 315), "Dholuo • Gikuyu • Kiswahili • Kalenjin • Luhya+", fill="#A5D6A7", font=f_tag)
+          cx, cy, s = 210, 250, 1.15
+          bd.line([(int(cx-110*s), int(cy+135*s)), (int(cx+110*s), int(cy-135*s))], fill="#F5F5F5", width=14)
+          bd.line([(int(cx+110*s), int(cy+135*s)), (int(cx-110*s), int(cy-135*s))], fill="#F5F5F5", width=14)
+          pts = [(int(cx + 66*s*(1-(2*(i/40)-1)**2)**0.55), int(cy-128*s+(i/40)*256*s)) for i in range(41)] + [(int(cx - 66*s*(1-(2*(i/40)-1)**2)**0.55), int(cy-128*s+(i/40)*256*s)) for i in range(40, -1, -1)]
+          bd.polygon(pts, fill="#111111", outline="#FFFFFF")
+          bd.pieslice([int(cx-56*s), int(cy-75*s), int(cx-18*s), int(cy+75*s)], 90, 270, fill="#BB0000")
+          bd.pieslice([int(cx+18*s), int(cy-75*s), int(cx+56*s), int(cy+75*s)], 270, 90, fill="#BB0000")
+          bd.polygon([(cx, int(cy-118*s)), (int(cx+10*s), cy), (cx, int(cy+118*s)), (int(cx-10*s), cy)], fill="#FFFFFF")
+          f1 = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 46)
+          f2 = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 25)
+          f3 = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 22)
+          bd.text((375, 145), "Kenyan Dialect Launcher", fill="#FFFFFF", font=f1)
+          bd.text((375, 215), "Home Screen • Smart Dialer • Keyboard", fill="#FFD54F", font=f2)
+          bd.text((375, 270), "62 Kenyan Languages & Sub-Tribes", fill="#E8F5E9", font=f3)
+          bd.text((375, 315), "Dholuo • Gikuyu • Kiswahili • Kalenjin • Luhya+", fill="#A5D6A7", font=f3)
           banner.save("store_assets/play_store_feature_1024x500.png")
-          EOF
+          '
+          gh release upload v1.0.0-latest store_assets/play_store_icon_512x512.png store_assets/play_store_feature_1024x500.png --repo "$GITHUB_REPOSITORY" --clobber
 
-      - name: Attach PNGs to Release v1.0.0-latest
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release upload v1.0.0-latest \
-            store_assets/play_store_icon_512x512.png \
-            store_assets/play_store_feature_1024x500.png \
-            --repo "$GITHUB_REPOSITORY" \
-            --clobber
 
-          icon = Image.new("RGBA", (512, 512), "#0B3D1A")
-          draw_shield(ImageDraw.Draw(icon), 256, 256, 1.35)
-          icon.save("store_assets/play_store_icon_512x512.png")
+
+
