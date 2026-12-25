@@ -58,7 +58,7 @@ fun SubscriptionPaywallDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = "Your 24-hour free trial has ended. Subscribe via Google Play to unlock all 62 Kenyan dialects, keyboard & smart dialer for 1 full year.",
+                    text = "Your 7-day free trial has ended. Subscribe via Google Play to unlock all 62 Kenyan dialects, keyboard & smart dialer for 1 full year.",
                     fontSize = 13.sp,
                     textAlign = TextAlign.Center,
                     color = Color(0xFF37474F)
