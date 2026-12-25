@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 object BillingManager {
     const val SUBSCRIPTION_PRODUCT_ID = "yearly_dialect_access"
-    private const val TRIAL_DURATION_MS = 24L * 60L * 60L * 1000L
+    private const val TRIAL_DURATION_MS = 7L * 24L * 60L * 60L * 1000L
 
     private val _isSubscribed = MutableStateFlow(false)
     val isSubscribed: StateFlow<Boolean> = _isSubscribed
