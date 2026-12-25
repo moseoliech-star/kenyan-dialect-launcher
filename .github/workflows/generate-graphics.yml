@@ -3,6 +3,9 @@ name: Generate Play Store Graphics
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   graphics:
     runs-on: ubuntu-latest
@@ -35,6 +38,38 @@ jobs:
               draw.pieslice([int(cx - 56*s), int(cy - 75*s), int(cx - 18*s), int(cy + 75*s)], 90, 270, fill="#BB0000")
               draw.pieslice([int(cx + 18*s), int(cy - 75*s), int(cx + 56*s), int(cy + 75*s)], 270, 90, fill="#BB0000")
               draw.polygon([(int(cx), int(cy - 118*s)), (int(cx + 10*s), int(cy)), (int(cx), int(cy + 118*s)), (int(cx - 10*s), int(cy))], fill="#FFFFFF")
+
+                    banner = Image.new("RGB", (1024, 500), "#0B3D1A")
+          bd = ImageDraw.Draw(banner)
+          bd.rectangle([0, 0, 1024, 18], fill="#111111")
+          bd.rectangle([0, 18, 1024, 24], fill="#FFFFFF")
+          bd.rectangle([0, 24, 1024, 42], fill="#BB0000")
+          bd.rectangle([0, 458, 1024, 476], fill="#BB0000")
+          bd.rectangle([0, 476, 1024, 482], fill="#FFFFFF")
+          bd.rectangle([0, 482, 1024, 500], fill="#111111")
+          draw_shield(bd, 210, 250, 1.15)
+          try:
+              f_title = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 46)
+              f_sub = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 25)
+              f_tag = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 22)
+          except Exception:
+              f_title = f_sub = f_tag = ImageFont.load_default()
+          bd.text((375, 145), "Kenyan Dialect Launcher", fill="#FFFFFF", font=f_title)
+          bd.text((375, 215), "Home Screen • Smart Dialer • Keyboard", fill="#FFD54F", font=f_sub)
+          bd.text((375, 270), "62 Kenyan Languages & Sub-Tribes", fill="#E8F5E9", font=f_tag)
+          bd.text((375, 315), "Dholuo • Gikuyu • Kiswahili • Kalenjin • Luhya+", fill="#A5D6A7", font=f_tag)
+          banner.save("store_assets/play_store_feature_1024x500.png")
+          EOF
+
+      - name: Attach PNGs to Release v1.0.0-latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload v1.0.0-latest \
+            store_assets/play_store_icon_512x512.png \
+            store_assets/play_store_feature_1024x500.png \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber
 
           icon = Image.new("RGBA", (512, 512), "#0B3D1A")
           draw_shield(ImageDraw.Draw(icon), 256, 256, 1.35)
