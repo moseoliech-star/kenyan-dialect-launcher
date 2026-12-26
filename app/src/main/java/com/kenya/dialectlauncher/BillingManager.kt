@@ -31,86 +31,96 @@ object BillingManager {
     private var cachedProductDetails: ProductDetails? = null
 
     fun isDebugBuild(context: Context): Boolean {
-        return (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        return runCatching {
+            (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        }.getOrDefault(false)
     }
 
     fun init(context: Context) {
-        val appContext = context.applicationContext
-        if (billingClient != null) {
-            refreshPurchases()
-            return
+        runCatching {
+            val appContext = context.applicationContext ?: return
+            if (billingClient != null) {
+                refreshPurchases()
+                return
+            }
+            val pendingParams = PendingPurchasesParams.newBuilder()
+                .enableOneTimeProducts()
+                .enablePrepaidPlans()
+                .build()
+
+            val client = BillingClient.newBuilder(appContext)
+                .setListener { billingResult, purchases ->
+                    if (billingResult.responseCode == BillingResponseCode.OK && purchases != null) {
+                        handlePurchases(purchases)
+                    }
+                }
+                .enablePendingPurchases(pendingParams)
+                .build()
+            billingClient = client
+
+            client.startConnection(object : BillingClientStateListener {
+                override fun onBillingSetupFinished(result: BillingResult) {
+                    if (result.responseCode == BillingResponseCode.OK) {
+                        querySubscriptionProduct()
+                        refreshPurchases()
+                    }
+                }
+                override fun onBillingServiceDisconnected() {}
+            })
         }
-        val pendingParams = PendingPurchasesParams.newBuilder()
-            .enableOneTimeProducts()
-            .enablePrepaidPlans()
-            .build()
-
-        val client = BillingClient.newBuilder(appContext)
-            .setListener { billingResult, purchases ->
-                if (billingResult.responseCode == BillingResponseCode.OK && purchases != null) {
-                    handlePurchases(purchases)
-                }
-            }
-            .enablePendingPurchases(pendingParams)
-            .build()
-        billingClient = client
-
-        client.startConnection(object : BillingClientStateListener {
-            override fun onBillingSetupFinished(result: BillingResult) {
-                if (result.responseCode == BillingResponseCode.OK) {
-                    querySubscriptionProduct()
-                    refreshPurchases()
-                }
-            }
-            override fun onBillingServiceDisconnected() {}
-        })
     }
 
     private fun querySubscriptionProduct() {
-        val client = billingClient ?: return
-        val productList = listOf(
-            QueryProductDetailsParams.Product.newBuilder()
-                .setProductId(SUBSCRIPTION_PRODUCT_ID)
-                .setProductType(BillingClient.ProductType.SUBS)
+        runCatching {
+            val client = billingClient ?: return
+            val productList = listOf(
+                QueryProductDetailsParams.Product.newBuilder()
+                    .setProductId(SUBSCRIPTION_PRODUCT_ID)
+                    .setProductType(BillingClient.ProductType.SUBS)
+                    .build()
+            )
+            val params = QueryProductDetailsParams.newBuilder()
+                .setProductList(productList)
                 .build()
-        )
-        val params = QueryProductDetailsParams.newBuilder()
-            .setProductList(productList)
-            .build()
-        client.queryProductDetailsAsync(params) { result, detailsList ->
-            if (result.responseCode == BillingResponseCode.OK) {
-                cachedProductDetails = detailsList.productDetailsList.firstOrNull()
+            client.queryProductDetailsAsync(params) { result, detailsList ->
+                if (result.responseCode == BillingResponseCode.OK) {
+                    cachedProductDetails = detailsList.firstOrNull()
+                }
             }
         }
     }
 
     fun refreshPurchases() {
-        val client = billingClient ?: return
-        val params = QueryPurchasesParams.newBuilder()
-            .setProductType(BillingClient.ProductType.SUBS)
-            .build()
-        client.queryPurchasesAsync(params) { result, purchases ->
-            if (result.responseCode == BillingResponseCode.OK) {
-                handlePurchases(purchases)
+        runCatching {
+            val client = billingClient ?: return
+            val params = QueryPurchasesParams.newBuilder()
+                .setProductType(BillingClient.ProductType.SUBS)
+                .build()
+            client.queryPurchasesAsync(params) { result, purchases ->
+                if (result.responseCode == BillingResponseCode.OK) {
+                    handlePurchases(purchases)
+                }
             }
         }
     }
 
     private fun handlePurchases(purchases: List<Purchase>) {
-        val active = purchases.any {
-            it.products.contains(SUBSCRIPTION_PRODUCT_ID) &&
-                it.purchaseState == Purchase.PurchaseState.PURCHASED
-        }
-        _isSubscribed.value = active
+        runCatching {
+            val active = purchases.any {
+                it.products.contains(SUBSCRIPTION_PRODUCT_ID) &&
+                    it.purchaseState == Purchase.PurchaseState.PURCHASED
+            }
+            _isSubscribed.value = active
 
-        val client = billingClient ?: return
-        purchases.filter {
-            it.purchaseState == Purchase.PurchaseState.PURCHASED && !it.isAcknowledged
-        }.forEach { purchase ->
-            val ackParams = AcknowledgePurchaseParams.newBuilder()
-                .setPurchaseToken(purchase.purchaseToken)
-                .build()
-            client.acknowledgePurchase(ackParams) {}
+            val client = billingClient ?: return
+            purchases.filter {
+                it.purchaseState == Purchase.PurchaseState.PURCHASED && !it.isAcknowledged
+            }.forEach { purchase ->
+                val ackParams = AcknowledgePurchaseParams.newBuilder()
+                    .setPurchaseToken(purchase.purchaseToken)
+                    .build()
+                client.acknowledgePurchase(ackParams) {}
+            }
         }
     }
 
@@ -149,22 +159,24 @@ object BillingManager {
 
     fun remainingTrialMillis(context: Context): Long {
         if (isDebugBuild(context)) return TRIAL_DURATION_MS
-        val prefs = context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE)
-        val savedStart = prefs.getLong("trial_start_ms", 0L)
-        val pkgInstall = runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
-        }.getOrDefault(System.currentTimeMillis())
+        return runCatching {
+            val prefs = context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE)
+            val savedStart = prefs.getLong("trial_start_ms", 0L)
+            val pkgInstall = runCatching {
+                context.packageManager.getPackageInfo(context.packageName, 0).firstInstallTime
+            }.getOrDefault(System.currentTimeMillis())
 
-        val effectiveStart = when {
-            savedStart == 0L -> {
-                prefs.edit().putLong("trial_start_ms", pkgInstall).apply()
-                pkgInstall
+            val effectiveStart = when {
+                savedStart == 0L -> {
+                    prefs.edit().putLong("trial_start_ms", pkgInstall).apply()
+                    pkgInstall
+                }
+                pkgInstall < savedStart -> pkgInstall
+                else -> savedStart
             }
-            pkgInstall < savedStart -> pkgInstall
-            else -> savedStart
-        }
-        val elapsed = (System.currentTimeMillis() - effectiveStart).coerceAtLeast(0L)
-        return (TRIAL_DURATION_MS - elapsed).coerceAtLeast(0L)
+            val elapsed = (System.currentTimeMillis() - effectiveStart).coerceAtLeast(0L)
+            (TRIAL_DURATION_MS - elapsed).coerceAtLeast(0L)
+        }.getOrDefault(TRIAL_DURATION_MS)
     }
 
     fun isTrialExpired(context: Context): Boolean {
