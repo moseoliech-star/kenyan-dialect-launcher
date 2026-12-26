@@ -37,7 +37,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import java.text.SimpleDateFormat
 import java.util.*
-
 data class CallItem(val id: Long, val name: String, val number: String, val type: Int, val time: String)
 data class ContactItem(val id: Long, val lookupKey: String, val name: String, val number: String)
 data class PhoneActionLabels(
@@ -77,7 +76,6 @@ fun getPhoneActionLabels(dialectId: String): PhoneActionLabels {
         else -> PhoneActionLabels("Nakili Namba", rawSms ?: "Ujumbe", "Hariri Jina", "Hifadhi Namba", "Futa Jina", "Futa Simu Hii", "Futa Simu Zote?", "Namba Mpya")
     }
 }
-
 @Composable
 fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     val context = LocalContext.current
@@ -126,7 +124,6 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
         query = newQuery
         prefs.edit().putString("phone_contact_query", newQuery).apply()
     }
-
     fun checkClipboardForNumber() {
         val rawClip = clipboard.getText()?.text.orEmpty()
         val digitsOnly = rawClip.filter { it.isDigit() }
@@ -175,7 +172,6 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-
     val logs = remember(ok, refreshTrigger) { if (ok) fetchCallLogs(context) else emptyList() }
     val contacts = remember(ok, refreshTrigger) { if (ok) fetchContacts(context) else emptyList() }
     val contactsByDigits = remember(contacts) {
@@ -186,6 +182,86 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
         else contacts.filter { it.name.contains(query, true) || it.number.contains(query, true) }
     }
 
+    Surface(Modifier.fillMaxSize(), color = Color(0xFFF7F8FA)) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            Row(
+                Modifier.fillMaxWidth().padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, null) }
+                    Text(titleRecent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if ((tab == 0 || tab == 1) && logs.isNotEmpty()) {
+                        IconButton(onClick = { confirmClearLogs = true }) {
+                            Icon(Icons.Default.DeleteSweep, actions.clearAllTitle, tint = Color(0xFFD32F2F))
+                        }
+                    }
+                    IconButton(onClick = {
+                        selectedNumber = dial
+                        selectedContact = null
+                        selectedCallLog = null
+                    }) {
+                        Icon(Icons.Default.PersonAdd, actions.saveContact, tint = Color(0xFF1B5E20))
+                    }
+                }
+            }
+            ScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
+                listOf(tabAll, tabMissed, tabContacts, tabDial).forEachIndexed { idx, label ->
+                    Tab(selected = tab == idx, onClick = { updateTab(idx) }, text = { Text(label, fontWeight = FontWeight.SemiBold) })
+                }
+            }
+            if (!ok && tab != 3) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Button(onClick = { launcher.launch(perms) }) {
+                        Text(ui["grant_perm"] ?: when {
+                            isKikuyu -> "Hingũra Thimũ & Andũ"
+                            isDholuo -> "Yaw Simu gi Joma Ang'eyo"
+                            else -> "Allow Calls & Contacts"
+                        })
+                    }
+                }
+            } else when (tab) {
+                0, 1 -> {
+                    val items = if (tab == 1) logs.filter { it.type == CallLog.Calls.MISSED_TYPE } else logs
+                    LazyColumn(Modifier.weight(1f)) {
+                        items(items, key = { it.id }) { c ->
+                            val missed = c.type == CallLog.Calls.MISSED_TYPE
+                            val matchedContact = contactsByDigits[normalizeKenyanDigits(c.number)]
+                            val resolvedName = matchedContact?.name ?: c.name
+                            val isSaved = matchedContact != null || c.name.isNotBlank()
+                            val primaryTitle = if (isSaved) resolvedName else c.number
+                            val subLine = when {
+                                missed && isSaved -> "$missedLabel • ${c.time}"
+                                missed -> "$missedLabel • ${c.number} • ${c.time}"
+                                isSaved -> c.time
+                                else -> "${c.number} • ${c.time}"
+                            }
+                            ListItem(
+                                headlineContent = {
+                                    Text(
+                                        primaryTitle,
+                                        color = if (missed) Color(0xFFD32F2F) else Color.Black,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                },
+                                supportingContent = { Text(subLine) },
+                                leadingContent = { Icon(if (missed) Icons.Default.CallMissed else Icons.Default.Call, null, tint = if (missed) Color(0xFFD32F2F) else Color(0xFF2E7D32)) },
+                                trailingContent = {
+                                    IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, callBtnText, tint = Color(0xFF1B5E20)) }
+                                },
+                                modifier = Modifier.clickable {
+                                    selectedNumber = c.number
+                                    selectedContact = matchedContact
+                                    selectedCallLog = c
+                                }
+                            )
+                            HorizontalDivider()
+                        }
+                    }
+                }
                 2 -> Column(Modifier.weight(1f)) {
                     OutlinedTextField(
                         value = query, onValueChange = { updateQuery(it) }, singleLine = true, shape = RoundedCornerShape(24.dp),
@@ -295,7 +371,6 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
             }
         }
     }
-
     if (confirmClearLogs) {
         AlertDialog(
             onDismissRequest = { confirmClearLogs = false },
@@ -332,7 +407,6 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
         )
     }
 }
-
 @Composable
 fun NumberActionDialog(
     context: Context,
@@ -453,7 +527,6 @@ fun NumberActionDialog(
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
 }
-
 fun markMissedCallsAsRead(context: Context) {
     if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALL_LOG) != PackageManager.PERMISSION_GRANTED) return
     runCatching {
