@@ -25,6 +25,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +33,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import java.text.SimpleDateFormat
 import java.util.*
 
@@ -47,6 +50,7 @@ data class PhoneActionLabels(
     val clearAllTitle: String,
     val newNumber: String
 )
+
 fun getPhoneActionLabels(dialectId: String): PhoneActionLabels {
     val pack = DialectRepository.getPack(dialectId)
     val key = "${dialectId} ${pack?.meta?.english_name.orEmpty()} ${pack?.meta?.display_name.orEmpty()}".lowercase()
@@ -73,10 +77,13 @@ fun getPhoneActionLabels(dialectId: String): PhoneActionLabels {
         else -> PhoneActionLabels("Nakili Namba", rawSms ?: "Ujumbe", "Hariri Jina", "Hifadhi Namba", "Futa Jina", "Futa Simu Hii", "Futa Simu Zote?", "Namba Mpya")
     }
 }
+
 @Composable
 fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val clipboard = LocalClipboardManager.current
+    val prefs = remember { context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE) }
     val isDholuo = dialectId.equals("dholuo", true)
     val isKikuyu = dialectId.equals("kikuyu", true) || dialectId.equals("gikuyu", true)
     val ui = remember(dialectId) { DialectRepository.getPack(dialectId)?.phone_ui.orEmpty() }
@@ -95,14 +102,37 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     val searchHint = ui["search_contact"] ?: when { isKikuyu -> "Caria mũndũ..."; isDholuo -> "Many ng'ato..."; else -> "Search contact..." }
     val callBtnText = ui["call_btn"] ?: when { isKikuyu -> "Hũũra Thimũ"; isDholuo -> "Goyo Simu"; else -> "Call" }
 
-    var tab by remember { mutableIntStateOf(0) }
-    var dial by remember { mutableStateOf("") }
-    var query by remember { mutableStateOf("") }
+    var tab by remember { mutableIntStateOf(prefs.getInt("phone_active_tab", 0).coerceIn(0, 3)) }
+    var dial by remember { mutableStateOf(prefs.getString("phone_dial_draft", "") ?: "") }
+    var query by remember { mutableStateOf(prefs.getString("phone_contact_query", "") ?: "") }
+    var copiedSuggestion by remember { mutableStateOf("") }
     var refreshTrigger by remember { mutableIntStateOf(0) }
     var selectedNumber by remember { mutableStateOf<String?>(null) }
     var selectedContact by remember { mutableStateOf<ContactItem?>(null) }
     var selectedCallLog by remember { mutableStateOf<CallItem?>(null) }
     var confirmClearLogs by remember { mutableStateOf(false) }
+
+    fun updateTab(newTab: Int) {
+        tab = newTab
+        prefs.edit().putInt("phone_active_tab", newTab).apply()
+    }
+
+    fun updateDial(newDial: String) {
+        dial = newDial
+        prefs.edit().putString("phone_dial_draft", newDial).apply()
+    }
+
+    fun updateQuery(newQuery: String) {
+        query = newQuery
+        prefs.edit().putString("phone_contact_query", newQuery).apply()
+    }
+
+    fun checkClipboardForNumber() {
+        val rawClip = clipboard.getText()?.text.orEmpty()
+        val digitsOnly = rawClip.filter { it.isDigit() }
+        val cleaned = rawClip.filter { it.isDigit() || it in setOf('+', '*', '#') }
+        copiedSuggestion = if (digitsOnly.length in 6..15 && cleaned != dial) cleaned else ""
+    }
 
     val perms = arrayOf(
         Manifest.permission.READ_CALL_LOG,
@@ -126,10 +156,26 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
         refreshTrigger++
     }
 
-    LaunchedEffect(Unit) { if (!ok) launcher.launch(perms) }
+    LaunchedEffect(Unit) {
+        if (!ok) launcher.launch(perms)
+        checkClipboardForNumber()
+    }
     LaunchedEffect(ok) {
         if (ok) markMissedCallsAsRead(context)
     }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                refreshTrigger++
+                checkClipboardForNumber()
+                if (ok) markMissedCallsAsRead(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     val logs = remember(ok, refreshTrigger) { if (ok) fetchCallLogs(context) else emptyList() }
     val contacts = remember(ok, refreshTrigger) { if (ok) fetchContacts(context) else emptyList() }
     val contactsByDigits = remember(contacts) {
@@ -139,92 +185,13 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
         if (query.isBlank()) contacts
         else contacts.filter { it.name.contains(query, true) || it.number.contains(query, true) }
     }
-    Surface(Modifier.fillMaxSize(), color = Color(0xFFF7F8FA)) {
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-            Row(
-                Modifier.fillMaxWidth().padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onClose) { Icon(Icons.Default.ArrowBack, null) }
-                    Text(titleRecent, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    if ((tab == 0 || tab == 1) && logs.isNotEmpty()) {
-                        IconButton(onClick = { confirmClearLogs = true }) {
-                            Icon(Icons.Default.DeleteSweep, actions.clearAllTitle, tint = Color(0xFFD32F2F))
-                        }
-                    }
-                    IconButton(onClick = {
-                        selectedNumber = dial
-                        selectedContact = null
-                        selectedCallLog = null
-                    }) {
-                        Icon(Icons.Default.PersonAdd, actions.saveContact, tint = Color(0xFF1B5E20))
-                    }
-                }
-            }
-            ScrollableTabRow(selectedTabIndex = tab, edgePadding = 8.dp) {
-                listOf(tabAll, tabMissed, tabContacts, tabDial).forEachIndexed { idx, label ->
-                    Tab(selected = tab == idx, onClick = { tab = idx }, text = { Text(label, fontWeight = FontWeight.SemiBold) })
-                }
-            }
-            if (!ok && tab != 3) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Button(onClick = { launcher.launch(perms) }) {
-                        Text(ui["grant_perm"] ?: when {
-                            isKikuyu -> "Hingũra Thimũ & Andũ"
-                            isDholuo -> "Yaw Simu gi Joma Ang'eyo"
-                            else -> "Allow Calls & Contacts"
-                        })
-                    }
-                }
-            } else when (tab) {
-                0, 1 -> {
-                    val items = if (tab == 1) logs.filter { it.type == CallLog.Calls.MISSED_TYPE } else logs
-                    LazyColumn(Modifier.weight(1f)) {
-                        items(items, key = { it.id }) { c ->
-                            val missed = c.type == CallLog.Calls.MISSED_TYPE
-                            val matchedContact = contactsByDigits[normalizeKenyanDigits(c.number)]
-                            val resolvedName = matchedContact?.name ?: c.name
-                            val isSaved = matchedContact != null || c.name.isNotBlank()
-                            val primaryTitle = if (isSaved) resolvedName else c.number
-                            val subLine = when {
-                                missed && isSaved -> "$missedLabel • ${c.time}"
-                                missed -> "$missedLabel • ${c.number} • ${c.time}"
-                                isSaved -> c.time
-                                else -> "${c.number} • ${c.time}"
-                            }
-                            ListItem(
-                                headlineContent = {
-                                    Text(
-                                        primaryTitle,
-                                        color = if (missed) Color(0xFFD32F2F) else Color.Black,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                },
-                                supportingContent = { Text(subLine) },
-                                leadingContent = { Icon(if (missed) Icons.Default.CallMissed else Icons.Default.Call, null, tint = if (missed) Color(0xFFD32F2F) else Color(0xFF2E7D32)) },
-                                trailingContent = {
-                                    IconButton(onClick = { placeCall(context, c.number) }) { Icon(Icons.Default.Call, callBtnText, tint = Color(0xFF1B5E20)) }
-                                },
-                                modifier = Modifier.clickable {
-                                    selectedNumber = c.number
-                                    selectedContact = matchedContact
-                                    selectedCallLog = c
-                                }
-                            )
-                            HorizontalDivider()
-                        }
-                    }
-                }
+
                 2 -> Column(Modifier.weight(1f)) {
                     OutlinedTextField(
-                        value = query, onValueChange = { query = it }, singleLine = true, shape = RoundedCornerShape(24.dp),
+                        value = query, onValueChange = { updateQuery(it) }, singleLine = true, shape = RoundedCornerShape(24.dp),
                         placeholder = { Text(searchHint) },
                         leadingIcon = { Icon(Icons.Default.Search, null) },
-                        trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { query = "" }) { Icon(Icons.Default.Clear, null) } },
+                        trailingIcon = { if (query.isNotEmpty()) IconButton(onClick = { updateQuery("") }) { Icon(Icons.Default.Clear, null) } },
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
                     )
                     LazyColumn(Modifier.weight(1f)) {
@@ -250,9 +217,20 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                     }
                 }
                 3 -> Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.Bottom, horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (copiedSuggestion.isNotEmpty()) {
+                        AssistChip(
+                            onClick = {
+                                updateDial(copiedSuggestion)
+                                copiedSuggestion = ""
+                            },
+                            leadingIcon = { Icon(Icons.Default.ContentPaste, null, tint = Color(0xFF1B5E20), modifier = Modifier.size(18.dp)) },
+                            label = { Text("Paste copied: $copiedSuggestion", fontWeight = FontWeight.SemiBold) },
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
                     OutlinedTextField(
                         value = dial,
-                        onValueChange = { input -> dial = input.filter { it.isDigit() || it in setOf('+', '*', '#', '-', ' ') } },
+                        onValueChange = { input -> updateDial(input.filter { it.isDigit() || it in setOf('+', '*', '#', '-', ' ') }) },
                         singleLine = true,
                         textStyle = TextStyle(fontSize = 28.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
@@ -260,12 +238,18 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                         leadingIcon = {
                             IconButton(onClick = {
                                 val cleaned = clipboard.getText()?.text.orEmpty().filter { it.isDigit() || it in setOf('+', '*', '#') }
-                                if (cleaned.isNotEmpty()) dial += cleaned
+                                if (cleaned.isNotEmpty()) updateDial(dial + cleaned)
                             }) { Icon(Icons.Default.ContentPaste, "Paste") }
                         },
                         trailingIcon = {
                             if (dial.isNotEmpty()) {
-                                IconButton(onClick = { clipboard.setText(AnnotatedString(dial)) }) { Icon(Icons.Default.ContentCopy, actions.copy) }
+                                Row {
+                                    IconButton(onClick = {
+                                        clipboard.setText(AnnotatedString(dial))
+                                        Toast.makeText(context, "Copied: $dial", Toast.LENGTH_SHORT).show()
+                                    }) { Icon(Icons.Default.ContentCopy, actions.copy) }
+                                    IconButton(onClick = { updateDial("") }) { Icon(Icons.Default.Clear, "Clear") }
+                                }
                             }
                         },
                         modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)
@@ -273,7 +257,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                     listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("*", "0", "#")).forEach { row ->
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                             row.forEach { d ->
-                                OutlinedButton(onClick = { dial += d }, shape = CircleShape, modifier = Modifier.size(72.dp).padding(4.dp)) {
+                                OutlinedButton(onClick = { updateDial(dial + d) }, shape = CircleShape, modifier = Modifier.size(72.dp).padding(4.dp)) {
                                     Text(d, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
@@ -291,7 +275,13 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                             }
                         }
                         Button(
-                            onClick = { if (dial.isNotBlank()) placeCall(context, dial) },
+                            onClick = {
+                                if (dial.isNotBlank()) {
+                                    val toCall = dial
+                                    updateDial("")
+                                    placeCall(context, toCall)
+                                }
+                            },
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E7D32)),
                             shape = RoundedCornerShape(24.dp),
                             modifier = Modifier.height(54.dp).width(150.dp)
@@ -299,12 +289,13 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                             Icon(Icons.Default.Call, null); Spacer(Modifier.width(6.dp))
                             Text(callBtnText, fontSize = 14.sp)
                         }
-                        if (dial.isNotEmpty()) IconButton(onClick = { dial = dial.dropLast(1) }) { Icon(Icons.Default.Backspace, null) }
+                        if (dial.isNotEmpty()) IconButton(onClick = { updateDial(dial.dropLast(1)) }) { Icon(Icons.Default.Backspace, null) }
                     }
                 }
             }
         }
     }
+
     if (confirmClearLogs) {
         AlertDialog(
             onDismissRequest = { confirmClearLogs = false },
@@ -341,6 +332,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
         )
     }
 }
+
 @Composable
 fun NumberActionDialog(
     context: Context,
@@ -461,6 +453,7 @@ fun NumberActionDialog(
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
 }
+
 fun markMissedCallsAsRead(context: Context) {
     if (ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALL_LOG) != PackageManager.PERMISSION_GRANTED) return
     runCatching {
