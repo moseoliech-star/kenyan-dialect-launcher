@@ -425,7 +425,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                                 Spacer(Modifier.height(4.dp))
                                                                 Text(app.translatedName, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                                             }
-                                                            }
                                                         }
                                                     }
                                                 }
