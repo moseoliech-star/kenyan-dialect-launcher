@@ -48,6 +48,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.roundToInt
+
 class MainActivity : ComponentActivity() {
     private var homeTrigger by mutableIntStateOf(0)
 
@@ -64,7 +65,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeDialectScreen(homeTrigger: Int = 0) {
@@ -117,7 +117,14 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
 
     var searchQuery by remember { mutableStateOf("") }
     var showSetupDialog by remember { mutableStateOf(false) }
-    var showPhoneScreen by remember { mutableStateOf(false) }
+    var showPhoneScreen by remember {
+        mutableStateOf(prefs.getBoolean("phone_screen_open", false))
+    }
+    fun setPhoneScreenOpen(open: Boolean) {
+        showPhoneScreen = open
+        prefs.edit().putBoolean("phone_screen_open", open).apply()
+    }
+
     var editFrontPage by remember { mutableStateOf(false) }
     var themeIndex by remember { mutableIntStateOf(0) }
     var customWallpaper by remember { mutableStateOf(loadSavedWallpaper(context)) }
@@ -171,7 +178,12 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
 
     LaunchedEffect(homeTrigger) {
         if (homeTrigger > 0) {
-            showPhoneScreen = false; showSetupDialog = false; editFrontPage = false; searchQuery = ""
+            val hasPhoneDraft = !prefs.getString("phone_dial_draft", "").isNullOrEmpty() ||
+                !prefs.getString("phone_contact_query", "").isNullOrEmpty()
+            if (!hasPhoneDraft) {
+                setPhoneScreenOpen(false)
+            }
+            showSetupDialog = false; editFrontPage = false; searchQuery = ""
             verticalPager.animateScrollToPage(0)
             horizontalPager.animateScrollToPage(0)
         }
@@ -179,11 +191,11 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
 
     if (showPhoneScreen && !trialExpired) {
         BackHandler {
-            showPhoneScreen = false
+            setPhoneScreenOpen(false)
             missedCallCount = countUnreadMissedCalls(context)
         }
         DialectPhoneScreen(dialectId = activeId) {
-            showPhoneScreen = false
+            setPhoneScreenOpen(false)
             missedCallCount = countUnreadMissedCalls(context)
         }
         return
@@ -196,100 +208,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             scope.launch { horizontalPager.animateScrollToPage(0) }
         }
     }
-    val bgModifier = when {
-        customWallpaper != null -> Modifier.background(Color.Black.copy(alpha = 0.25f))
-        themeIndex == 0 -> Modifier.background(Color.Black.copy(alpha = 0.22f))
-        else -> Modifier.background(Brush.verticalGradient(activeTheme.colors))
-    }
-    val googleHint = remember(activePack) {
-        val raw = activePack?.status_and_alerts?.get("search_placeholder") ?: "Search..."
-        raw.substringBefore(" ").ifBlank { "Search" } + "..."
-    }
-    val allAppsLabel = remember(activePack) {
-        val allWord = activePack?.phone_ui?.get("tab_all") ?: "All"
-        "Apps $allWord"
-    }
-
-    Box(Modifier.fillMaxSize()) {
-        if (customWallpaper != null) {
-            Image(customWallpaper!!, null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-        }
-        Box(
-            Modifier
-                .fillMaxSize()
-                .then(bgModifier)
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .pointerInput(Unit) {
-                    var totalDy = 0f
-                    detectVerticalDragGestures(
-                        onDragStart = { totalDy = 0f },
-                        onVerticalDrag = { _, dragAmount -> totalDy += dragAmount },
-                        onDragEnd = { if (totalDy > 95f) expandNotificationShade(context) }
-                    )
-                }
-        ) {
-            Column(Modifier.fillMaxSize()) {
-                Surface(
-                    onClick = { showSetupDialog = true },
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.Black.copy(alpha = 0.36f),
-                    border = BorderStroke(1.dp, activeTheme.accent.copy(alpha = 0.7f)),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).height(42.dp)
-                ) {
-                    Row(
-                        Modifier.padding(horizontal = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Default.Language, null, tint = activeTheme.accent, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                activePack?.meta?.display_name ?: "Dholuo (Joluo)",
-                                color = Color.White,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Settings", color = activeTheme.accent, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                            Spacer(Modifier.width(4.dp))
-                            Icon(Icons.Default.Tune, "Settings & Dialects", tint = activeTheme.accent, modifier = Modifier.size(17.dp))
-                        }
-                    }
-                }
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(currentTime, fontSize = 42.sp, fontWeight = FontWeight.Bold, color = Color.White, lineHeight = 44.sp)
-                        Text(
-                            currentDate,
-                            fontSize = 14.sp,
-                            color = activeTheme.accent,
-                            fontWeight = FontWeight.Medium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    IconButton(
-                        onClick = {
-                            editFrontPage = !editFrontPage
-                            scope.launch { verticalPager.animateScrollToPage(0) }
-                        },
-                        modifier = Modifier
-                            .background(if (editFrontPage) Color(0xFFD32F2F) else Color.Black.copy(alpha = 0.35f), CircleShape)
-                            .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
-                            .size(40.dp)
-                    ) {
-                        Icon(if (editFrontPage) Icons.Default.Check else Icons.Default.Edit, "Edit Home Apps", tint = Color.White, modifier = Modifier.size(19.dp))
-                    }
-                }
                 VerticalPager(
                     state = verticalPager,
                     userScrollEnabled = draggingSlot == -1,
@@ -367,7 +285,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                                         if (editFrontPage) {
                                                                             val updated = latestSlots.toMutableList().apply { this[latestSlotIdx] = "" }
                                                                             homeSlots = updated; saveHomeSlots(context, updated)
-                                                                        } else openLauncherApp(context, app) { showPhoneScreen = true }
+                                                                        } else openLauncherApp(context, app) { setPhoneScreenOpen(true) }
                                                                     }
                                                                     .pointerInput(Unit) {
                                                                         detectDragGesturesAfterLongPress(
@@ -425,7 +343,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                     }
                                 }
                             }
-Row(
+                            Row(
                                 Modifier.fillMaxWidth().padding(bottom = 2.dp),
                                 horizontalArrangement = Arrangement.Center,
                                 verticalAlignment = Alignment.CenterVertically
@@ -485,7 +403,7 @@ Row(
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         modifier = Modifier.clip(RoundedCornerShape(12.dp)).combinedClickable(
-                                            onClick = { openLauncherApp(context, app) { showPhoneScreen = true } },
+                                            onClick = { openLauncherApp(context, app) { setPhoneScreenOpen(true) } },
                                             onLongClick = { pinDialogApp = app }
                                         ).padding(vertical = 4.dp)
                                     ) {
@@ -515,7 +433,7 @@ Row(
             }
         }
     }
-        pinDialogApp?.let { target ->
+    pinDialogApp?.let { target ->
         val isPinned = target.packageName in homeSlots
         AlertDialog(
             onDismissRequest = { pinDialogApp = null },
