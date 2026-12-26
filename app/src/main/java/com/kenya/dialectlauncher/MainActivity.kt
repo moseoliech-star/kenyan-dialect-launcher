@@ -175,12 +175,10 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     val horizontalPager = rememberPagerState(initialPage = 0, pageCount = { totalHPages })
     LaunchedEffect(homeTrigger) {
         if (homeTrigger > 0) {
-            val hasPhoneDraft = !prefs.getString("phone_dial_draft", "").isNullOrEmpty() ||
-                !prefs.getString("phone_contact_query", "").isNullOrEmpty()
-            if (!hasPhoneDraft) {
-                setPhoneScreenOpen(false)
-            }
-            showSetupDialog = false; editFrontPage = false; searchQuery = ""
+            setPhoneScreenOpen(false)
+            showSetupDialog = false
+            editFrontPage = false
+            searchQuery = ""
             verticalPager.animateScrollToPage(0)
             horizontalPager.animateScrollToPage(0)
         }
@@ -206,8 +204,8 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         }
     }
     val bgModifier = when {
-        customWallpaper != null -> Modifier.background(Color.Black.copy(alpha = 0.25f))
-        themeIndex == 0 -> Modifier.background(Color.Black.copy(alpha = 0.22f))
+        customWallpaper != null -> Modifier.background(Color.Transparent)
+        themeIndex == 0 -> Modifier.background(Color.Transparent)
         else -> Modifier.background(Brush.verticalGradient(activeTheme.colors))
     }
     val googleHint = remember(activePack) {
