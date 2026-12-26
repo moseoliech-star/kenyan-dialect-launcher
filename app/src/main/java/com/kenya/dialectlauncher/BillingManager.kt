@@ -12,6 +12,7 @@ import com.android.billingclient.api.BillingClient.BillingResponseCode
 import com.android.billingclient.api.BillingClientStateListener
 import com.android.billingclient.api.BillingFlowParams
 import com.android.billingclient.api.BillingResult
+import com.android.billingclient.api.PendingPurchasesParams
 import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.QueryProductDetailsParams
@@ -39,13 +40,18 @@ object BillingManager {
             refreshPurchases()
             return
         }
+        val pendingParams = PendingPurchasesParams.newBuilder()
+            .enableOneTimeProducts()
+            .enablePrepaidPlans()
+            .build()
+
         val client = BillingClient.newBuilder(appContext)
             .setListener { billingResult, purchases ->
                 if (billingResult.responseCode == BillingResponseCode.OK && purchases != null) {
                     handlePurchases(purchases)
                 }
             }
-            .enablePendingPurchases()
+            .enablePendingPurchases(pendingParams)
             .build()
         billingClient = client
 
@@ -73,7 +79,7 @@ object BillingManager {
             .build()
         client.queryProductDetailsAsync(params) { result, detailsList ->
             if (result.responseCode == BillingResponseCode.OK) {
-                cachedProductDetails = detailsList.firstOrNull()
+                cachedProductDetails = detailsList.productDetailsList.firstOrNull()
             }
         }
     }
