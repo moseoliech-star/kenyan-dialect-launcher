@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.*
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
 data class CallItem(val id: Long, val name: String, val number: String, val type: Int, val time: String)
@@ -125,10 +127,12 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
         prefs.edit().putString("phone_contact_query", newQuery).apply()
     }
     fun checkClipboardForNumber() {
-        val rawClip = clipboard.getText()?.text.orEmpty()
-        val digitsOnly = rawClip.filter { it.isDigit() }
-        val cleaned = rawClip.filter { it.isDigit() || it in setOf('+', '*', '#') }
-        copiedSuggestion = if (digitsOnly.length in 6..15 && cleaned != dial) cleaned else ""
+        runCatching {
+            val rawClip = clipboard.getText()?.text.orEmpty()
+            val digitsOnly = rawClip.filter { it.isDigit() }
+            val cleaned = rawClip.filter { it.isDigit() || it in setOf('+', '*', '#') }
+            copiedSuggestion = if (digitsOnly.length in 6..15 && cleaned != dial) cleaned else ""
+        }
     }
 
     val perms = arrayOf(
@@ -158,7 +162,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
         checkClipboardForNumber()
     }
     LaunchedEffect(ok) {
-        if (ok) markMissedCallsAsRead(context)
+        if (ok) withContext(Dispatchers.IO) { markMissedCallsAsRead(context) }
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -166,14 +170,21 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
             if (event == Lifecycle.Event.ON_RESUME) {
                 refreshTrigger++
                 checkClipboardForNumber()
-                if (ok) markMissedCallsAsRead(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
-    val logs = remember(ok, refreshTrigger) { if (ok) fetchCallLogs(context) else emptyList() }
-    val contacts = remember(ok, refreshTrigger) { if (ok) fetchContacts(context) else emptyList() }
+    var logs by remember { mutableStateOf<List<CallItem>>(emptyList()) }
+    var contacts by remember { mutableStateOf<List<ContactItem>>(emptyList()) }
+    LaunchedEffect(ok, refreshTrigger) {
+        if (ok) {
+            logs = withContext(Dispatchers.IO) { fetchCallLogs(context) }
+            contacts = withContext(Dispatchers.IO) { fetchContacts(context) }
+            withContext(Dispatchers.IO) { markMissedCallsAsRead(context) }
+        }
+    }
+
     val contactsByDigits = remember(contacts) {
         contacts.associateBy { normalizeKenyanDigits(it.number) }
     }
@@ -371,6 +382,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
             }
         }
     }
+
     if (confirmClearLogs) {
         AlertDialog(
             onDismissRequest = { confirmClearLogs = false },
