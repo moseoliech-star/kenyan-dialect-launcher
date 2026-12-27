@@ -72,15 +72,14 @@ fun openGoogleSearch(context: Context, voice: Boolean = false) {
 
 fun openLauncherApp(context: Context, app: InstalledAppInfo, onOpenDialer: () -> Unit) {
     if (app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true)) {
-        val prefs = context.getSharedPreferences("dialect_launcher_prefs", Context.MODE_PRIVATE)
-        val activeDialect = prefs.getString("instant_dialect_id", "dholuo") ?: "dholuo"
-        val intent = Intent(context, PhoneActivity::class.java).apply {
-            putExtra("dialect_id", activeDialect)
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        }
-        context.startActivity(intent)
+        onOpenDialer()
     } else {
-        context.packageManager.getLaunchIntentForPackage(app.packageName)?.let { context.startActivity(it) }
+        runCatching {
+            context.packageManager.getLaunchIntentForPackage(app.packageName)?.let {
+                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(it)
+            }
+        }
     }
 }
 
@@ -116,4 +115,3 @@ fun loadSavedWallpaper(context: Context): ImageBitmap? = runCatching {
     val file = File(context.filesDir, "custom_wallpaper.jpg")
     if (file.exists()) BitmapFactory.decodeFile(file.absolutePath)?.asImageBitmap() else null
 }.getOrNull()
-
