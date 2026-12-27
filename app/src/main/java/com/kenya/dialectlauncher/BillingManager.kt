@@ -35,7 +35,6 @@ object BillingManager {
             (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         }.getOrDefault(false)
     }
-
     fun init(context: Context) {
         runCatching {
             val appContext = context.applicationContext ?: return
@@ -84,12 +83,11 @@ object BillingManager {
                 .build()
             client.queryProductDetailsAsync(params) { result, detailsList ->
                 if (result.responseCode == BillingResponseCode.OK) {
-                    cachedProductDetails = detailsList.firstOrNull()
+                    cachedProductDetails = detailsList.productDetailsList.firstOrNull()
                 }
             }
         }
     }
-
     fun refreshPurchases() {
         runCatching {
             val client = billingClient ?: return
