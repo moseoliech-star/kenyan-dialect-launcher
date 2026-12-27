@@ -126,22 +126,12 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
         query = newQuery
         prefs.edit().putString("phone_contact_query", newQuery).apply()
     }
-    fun checkClipboardForNumber() {
-        runCatching {
-            val rawClip = clipboard.getText()?.text.orEmpty()
-            val digitsOnly = rawClip.filter { it.isDigit() }
-            val cleaned = rawClip.filter { it.isDigit() || it in setOf('+', '*', '#') }
-            copiedSuggestion = if (digitsOnly.length in 6..15 && cleaned != dial) cleaned else ""
-        }
-    }
-
     val perms = arrayOf(
         Manifest.permission.READ_CALL_LOG,
         Manifest.permission.WRITE_CALL_LOG,
         Manifest.permission.READ_CONTACTS,
         Manifest.permission.WRITE_CONTACTS,
-        Manifest.permission.CALL_PHONE,
-        Manifest.permission.GET_ACCOUNTS
+        Manifest.permission.CALL_PHONE
     )
     var ok by remember {
         mutableStateOf(listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS).all {
@@ -158,18 +148,13 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
     }
 
     LaunchedEffect(Unit) {
-        if (!ok) launcher.launch(perms)
-        checkClipboardForNumber()
-    }
-    LaunchedEffect(ok) {
-        if (ok) withContext(Dispatchers.IO) { markMissedCallsAsRead(context) }
+        if (!ok) runCatching { launcher.launch(perms) }
     }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 refreshTrigger++
-                checkClipboardForNumber()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -226,7 +211,7 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
             }
             if (!ok && tab != 3) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Button(onClick = { launcher.launch(perms) }) {
+                    Button(onClick = { runCatching { launcher.launch(perms) } }) {
                         Text(ui["grant_perm"] ?: when {
                             isKikuyu -> "Hingũra Thimũ & Andũ"
                             isDholuo -> "Yaw Simu gi Joma Ang'eyo"
@@ -324,16 +309,20 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
                         shape = RoundedCornerShape(16.dp),
                         leadingIcon = {
                             IconButton(onClick = {
-                                val cleaned = clipboard.getText()?.text.orEmpty().filter { it.isDigit() || it in setOf('+', '*', '#') }
-                                if (cleaned.isNotEmpty()) updateDial(dial + cleaned)
+                                runCatching {
+                                    val cleaned = clipboard.getText()?.text.orEmpty().filter { it.isDigit() || it in setOf('+', '*', '#') }
+                                    if (cleaned.isNotEmpty()) updateDial(dial + cleaned)
+                                }
                             }) { Icon(Icons.Default.ContentPaste, "Paste") }
                         },
                         trailingIcon = {
                             if (dial.isNotEmpty()) {
                                 Row {
                                     IconButton(onClick = {
-                                        clipboard.setText(AnnotatedString(dial))
-                                        Toast.makeText(context, "Copied: $dial", Toast.LENGTH_SHORT).show()
+                                        runCatching {
+                                            clipboard.setText(AnnotatedString(dial))
+                                            Toast.makeText(context, "Copied: $dial", Toast.LENGTH_SHORT).show()
+                                        }
                                     }) { Icon(Icons.Default.ContentCopy, actions.copy) }
                                     IconButton(onClick = { updateDial("") }) { Icon(Icons.Default.Clear, "Clear") }
                                 }
@@ -407,8 +396,10 @@ fun DialectPhoneScreen(dialectId: String, onClose: () -> Unit) {
             callLogItem = selectedCallLog,
             actions = actions,
             onCopy = {
-                clipboard.setText(AnnotatedString(target))
-                Toast.makeText(context, "Copied: $target", Toast.LENGTH_SHORT).show()
+                runCatching {
+                    clipboard.setText(AnnotatedString(target))
+                    Toast.makeText(context, "Copied: $target", Toast.LENGTH_SHORT).show()
+                }
             },
             onDeleted = { refreshTrigger++ },
             onDismiss = {
@@ -562,26 +553,39 @@ fun normalizeKenyanDigits(number: String): String {
 }
 
 fun placeCall(context: Context, number: String) {
+    val cleanNumber = number.trim()
+    if (cleanNumber.isEmpty()) return
+    val telUri = Uri.parse("tel:${Uri.encode(cleanNumber)}")
     val canCall = ContextCompat.checkSelfPermission(context, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
-    runCatching { context.startActivity(Intent(if (canCall) Intent.ACTION_CALL else Intent.ACTION_DIAL, Uri.parse("tel:${Uri.encode(number)}"))) }
+    val placed = if (canCall) {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_CALL, telUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.isSuccess
+    } else false
+    if (!placed) {
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_DIAL, telUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
 }
 
 fun openSms(context: Context, number: String) = runCatching {
-    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${Uri.encode(number)}")))
+    context.startActivity(Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:${Uri.encode(number)}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
 fun openWhatsAppPackage(context: Context, number: String, pkg: String) {
     val intl = normalizeKenyanDigits(number)
     val chatUrl = "https://" + "api." + "whatsapp.com" + "/send?phone=$intl"
-    val direct = Intent(Intent.ACTION_VIEW, Uri.parse(chatUrl)).setPackage(pkg)
+    val direct = Intent(Intent.ACTION_VIEW, Uri.parse(chatUrl)).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     if (runCatching { context.startActivity(direct) }.isFailure) {
-        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(chatUrl))) }
+        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(chatUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 }
 
 fun saveNewContact(context: Context, number: String, gmailAccount: String?) {
     val intent = Intent(ContactsContract.Intents.Insert.ACTION).apply {
         type = ContactsContract.RawContacts.CONTENT_TYPE
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (number.isNotBlank()) putExtra(ContactsContract.Intents.Insert.PHONE, number)
         if (!gmailAccount.isNullOrBlank()) {
             putExtra("com.android.contacts.extra.ACCOUNT_TYPE", "com.google")
@@ -595,6 +599,7 @@ fun editExistingContact(context: Context, contact: ContactItem) {
     val lookupUri = ContactsContract.Contacts.getLookupUri(contact.id, contact.lookupKey)
     val editIntent = Intent(Intent.ACTION_EDIT).apply {
         setDataAndType(lookupUri, ContactsContract.Contacts.CONTENT_ITEM_TYPE)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         putExtra("finishActivityOnSaveCompleted", true)
     }
     runCatching { context.startActivity(editIntent) }
