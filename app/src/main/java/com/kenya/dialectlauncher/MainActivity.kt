@@ -90,6 +90,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         dialects.find { it.meta.dialect_id == selectedDialectId } ?: dialects.firstOrNull()
     }
     val activeId = activePack?.meta?.dialect_id ?: selectedDialectId
+
     LaunchedEffect(Unit) { BillingManager.init(context) }
     val isSubscribed by BillingManager.isSubscribed.collectAsState()
     var trialExpired by remember { mutableStateOf(BillingManager.isTrialExpired(context)) }
@@ -153,7 +154,13 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     }
     val allApps = remember(rawApps, activeId) {
         rawApps.map { app ->
-            app.copy(translatedName = translateAppLabel(app.originalName, activeId))
+            val baseTranslated = translateAppLabel(app.originalName, activeId)
+            val displayLabel = if (app.isCloneProfile && !baseTranslated.contains("2") && !baseTranslated.contains("Clone", true) && !baseTranslated.contains("Dual", true)) {
+                "$baseTranslated (Dual)"
+            } else {
+                baseTranslated
+            }
+            app.copy(translatedName = displayLabel)
         }.sortedBy { it.translatedName.lowercase() }
     }
     var homeSlots by remember { mutableStateOf(loadSavedSlotsOnly(context)) }
@@ -173,6 +180,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     }
     val verticalPager = rememberPagerState(initialPage = 0, pageCount = { 2 })
     val horizontalPager = rememberPagerState(initialPage = 0, pageCount = { totalHPages })
+
     LaunchedEffect(homeTrigger) {
         if (homeTrigger > 0) {
             setPhoneScreenOpen(false)
@@ -338,7 +346,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                 modifier = Modifier.weight(1f).fillMaxWidth()
                             ) { hPage ->
                                 val baseSlot = hPage * 16
-                                val appMap = remember(allApps) { allApps.associateBy { it.packageName } }
+                                val appMap = remember(allApps) { allApps.associateBy { it.uniqueKey } }
                                 BoxWithConstraints(Modifier.fillMaxSize()) {
                                     val colW = (constraints.maxWidth / 4f).coerceAtLeast(1f)
                                     val rowH = (constraints.maxHeight / 4f).coerceAtLeast(1f)
@@ -423,6 +431,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                                 Spacer(Modifier.height(4.dp))
                                                                 Text(app.translatedName, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                                                             }
+                                                            }
                                                         }
                                                     }
                                                 }
@@ -486,7 +495,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
                             )
                             LazyVerticalGrid(columns = GridCells.Fixed(4), contentPadding = PaddingValues(10.dp), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.weight(1f)) {
-                                items(drawerApps, key = { it.packageName }) { app ->
+                                items(drawerApps, key = { it.uniqueKey }) { app ->
                                     val isPhoneApp = app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true)
                                     Column(
                                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -522,7 +531,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
         }
     }
     pinDialogApp?.let { target ->
-        val isPinned = target.packageName in homeSlots
+        val isPinned = target.uniqueKey in homeSlots
         AlertDialog(
             onDismissRequest = { pinDialogApp = null },
             title = { Text(target.translatedName, fontWeight = FontWeight.Bold) },
@@ -532,11 +541,11 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                         onClick = {
                             val updated = homeSlots.toMutableList()
                             if (isPinned) {
-                                for (i in updated.indices) if (updated[i] == target.packageName) updated[i] = ""
+                                for (i in updated.indices) if (updated[i] == target.uniqueKey) updated[i] = ""
                             } else {
                                 val emptyIdx = updated.indexOfFirst { it.isEmpty() }
-                                if (emptyIdx != -1) updated[emptyIdx] = target.packageName
-                                else updated.addAll(listOf(target.packageName) + List(15) { "" })
+                                if (emptyIdx != -1) updated[emptyIdx] = target.uniqueKey
+                                else updated.addAll(listOf(target.uniqueKey) + List(15) { "" })
                             }
                             homeSlots = updated; saveHomeSlots(context, updated); pinDialogApp = null
                         },
@@ -578,7 +587,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
             dismissButton = { TextButton(onClick = { pinDialogApp = null }) { Text("Cancel") } }
         )
     }
-
     if (showSetupDialog) {
         var dialectFilter by remember { mutableStateOf("") }
         val filteredDialects = remember(dialectFilter, dialects) {
