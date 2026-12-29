@@ -1,11 +1,15 @@
 package com.kenya.dialectlauncher
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.os.Process
+import android.os.UserHandle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -16,8 +20,14 @@ data class InstalledAppInfo(
     val packageName: String,
     val originalName: String,
     val translatedName: String,
-    val icon: ImageBitmap?
-)
+    val icon: ImageBitmap?,
+    val componentName: ComponentName? = null,
+    val userHandle: UserHandle = Process.myUserHandle(),
+    val isCloneProfile: Boolean = false
+) {
+    val uniqueKey: String
+        get() = if (isCloneProfile) "$packageName#clone_${userHandle.hashCode()}" else packageName
+}
 
 data class LauncherTheme(
     val id: String,
@@ -35,6 +45,46 @@ val launcherThemes = listOf(
 )
 
 fun loadTranslatedApps(context: Context, dialectId: String): List<InstalledAppInfo> {
+    val primaryUser = Process.myUserHandle()
+    val launcherApps = runCatching {
+        context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
+    }.getOrNull()
+
+    val multiProfileApps = runCatching {
+        if (launcherApps == null) return@runCatching emptyList()
+        val profiles = launcherApps.profiles.ifEmpty { listOf(primaryUser) }
+        profiles.flatMap { profile ->
+            val isClone = profile != primaryUser
+            launcherApps.getActivityList(null, profile)
+                .filter { it.applicationInfo.packageName != context.packageName }
+                .map { info ->
+                    val rawLabel = info.label?.toString().orEmpty().ifBlank { info.applicationInfo.packageName }
+                    val baseTranslated = translateAppLabel(rawLabel, dialectId)
+                    val displayLabel = if (isClone && !baseTranslated.contains("2") && !baseTranslated.contains("Clone", true) && !baseTranslated.contains("Dual", true)) {
+                        "$baseTranslated (Dual)"
+                    } else {
+                        baseTranslated
+                    }
+                    val badged = runCatching { info.getBadgedIcon(0) }.getOrNull()
+                    InstalledAppInfo(
+                        packageName = info.applicationInfo.packageName,
+                        originalName = rawLabel,
+                        translatedName = displayLabel,
+                        icon = badged?.let { drawableToImageBitmap(it) },
+                        componentName = info.componentName,
+                        userHandle = profile,
+                        isCloneProfile = isClone
+                    )
+                }
+        }
+    }.getOrDefault(emptyList())
+
+    if (multiProfileApps.isNotEmpty()) {
+        return multiProfileApps
+            .distinctBy { it.uniqueKey }
+            .sortedBy { it.translatedName.lowercase() }
+    }
+
     val pm = context.packageManager
     val mainIntent = Intent(Intent.ACTION_MAIN, null).apply { addCategory(Intent.CATEGORY_LAUNCHER) }
     val resolveInfos = pm.queryIntentActivities(mainIntent, 0)
@@ -50,9 +100,10 @@ fun loadTranslatedApps(context: Context, dialectId: String): List<InstalledAppIn
                 icon = drawableToImageBitmap(info.loadIcon(pm))
             )
         }
-        .distinctBy { it.packageName }
+        .distinctBy { it.uniqueKey }
         .sortedBy { it.translatedName.lowercase() }
 }
+
 fun translateAppLabel(originalName: String, dialectId: String): String {
     val key = originalName.trim().lowercase()
     DialectRepository.getPack(dialectId)?.app_labels?.get(key)
