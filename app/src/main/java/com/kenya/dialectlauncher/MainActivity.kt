@@ -134,6 +134,7 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
     var draggingSlot by remember { mutableIntStateOf(-1) }
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
     val activeTheme = launcherThemes[(if (themeIndex == 0) 0 else themeIndex - 1) % launcherThemes.size]
+
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) customWallpaper = saveWallpaperFromUri(context, uri)
     }
@@ -430,7 +431,6 @@ fun HomeDialectScreen(homeTrigger: Int = 0) {
                                                                 }
                                                                 Spacer(Modifier.height(4.dp))
                                                                 Text(app.translatedName, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                                                            }
                                                             }
                                                         }
                                                     }
