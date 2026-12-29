@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -73,12 +74,20 @@ fun openGoogleSearch(context: Context, voice: Boolean = false) {
 fun openLauncherApp(context: Context, app: InstalledAppInfo, onOpenDialer: () -> Unit) {
     if (app.originalName.equals("Phone", true) || app.originalName.equals("Dialer", true)) {
         onOpenDialer()
-    } else {
-        runCatching {
-            context.packageManager.getLaunchIntentForPackage(app.packageName)?.let {
-                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                context.startActivity(it)
-            }
+        return
+    }
+    if (app.isCloneProfile && app.componentName != null) {
+        val launched = runCatching {
+            val la = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
+            la?.startMainActivity(app.componentName, app.userHandle, null, null)
+            la != null
+        }.getOrDefault(false)
+        if (launched) return
+    }
+    runCatching {
+        context.packageManager.getLaunchIntentForPackage(app.packageName)?.let {
+            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(it)
         }
     }
 }
@@ -95,7 +104,7 @@ fun loadSavedSlotsOnly(context: Context): List<String> {
 
 fun buildDefaultSlots(allApps: List<InstalledAppInfo>): List<String> {
     val priority = listOf("phone", "dialer", "messages", "messaging", "sim toolkit", "camera")
-    val defaults = priority.mapNotNull { key -> allApps.find { it.originalName.equals(key, true) }?.packageName }.distinct().take(4)
+    val defaults = priority.mapNotNull { key -> allApps.find { it.originalName.equals(key, true) && !it.isCloneProfile }?.uniqueKey }.distinct().take(4)
     val slots = MutableList(32) { "" }
     defaults.forEachIndexed { idx, pkg -> slots[12 + idx] = pkg }
     return slots
